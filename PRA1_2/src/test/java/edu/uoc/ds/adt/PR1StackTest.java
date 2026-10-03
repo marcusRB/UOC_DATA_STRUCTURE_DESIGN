@@ -16,8 +16,8 @@ public class PR1StackTest {
     PR1Stack pr1q;
 
     private void fillStack() {
-        for (char c = '0'; c < '9'; c++) {
-            pr1q.push(c);
+        for (int i = 0; i < 9; i++) {
+            pr1q.push(i);
         }
     }
 
@@ -38,18 +38,17 @@ public class PR1StackTest {
 
     @org.junit.Test
     public void stackTest() {
+        assertEquals(this.pr1q.CAPACITY - 1, this.pr1q.getStack().size());
 
-        assertEquals(this.pr1q.CAPACITY-1, this.pr1q.getStack().size());
-
-        Assert.assertEquals(Character.valueOf('8'), pr1q.pop());
-        Assert.assertEquals(Character.valueOf('7'), pr1q.pop());
-        Assert.assertEquals(Character.valueOf('6'), pr1q.pop());
-        Assert.assertEquals(Character.valueOf('5'), pr1q.pop());
-        Assert.assertEquals(Character.valueOf('4'), pr1q.pop());
-        Assert.assertEquals(Character.valueOf('3'), pr1q.pop());
-        Assert.assertEquals(Character.valueOf('2'), pr1q.pop());
-        Assert.assertEquals(Character.valueOf('1'), pr1q.pop());
-        Assert.assertEquals(Character.valueOf('0'), pr1q.pop());
+        assertEquals(Integer.valueOf(8), pr1q.pop());
+        assertEquals(Integer.valueOf(7), pr1q.pop());
+        assertEquals(Integer.valueOf(6), pr1q.pop());
+        assertEquals(Integer.valueOf(5), pr1q.pop());
+        assertEquals(Integer.valueOf(4), pr1q.pop());
+        assertEquals(Integer.valueOf(3), pr1q.pop());
+        assertEquals(Integer.valueOf(2), pr1q.pop());
+        assertEquals(Integer.valueOf(1), pr1q.pop());
+        assertEquals(Integer.valueOf(0), pr1q.pop());
         assertEquals(0, this.pr1q.getStack().size());
     }
 
