@@ -1,4 +1,14 @@
-.DS_Store
-.idea
-*.iml
+# Maven
+target/
 target/**
+*.class
+
+# IntelliJ
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+
+# Comprimidos
+*.zip
