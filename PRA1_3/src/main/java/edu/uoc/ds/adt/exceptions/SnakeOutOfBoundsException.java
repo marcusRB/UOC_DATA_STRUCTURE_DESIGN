@@ -1,4 +1,4 @@
-package edu.uoc.ds.adt.expections;
+package edu.uoc.ds.adt.exceptions;
 
 /** Excepción lanzada cuando la serpiente intenta salir del tablero. */
 public class SnakeOutOfBoundsException extends Exception {

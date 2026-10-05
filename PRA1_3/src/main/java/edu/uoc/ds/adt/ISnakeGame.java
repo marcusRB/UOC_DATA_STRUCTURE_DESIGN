@@ -1,7 +1,7 @@
 package edu.uoc.ds.adt;
 
 
-import edu.uoc.ds.adt.expections.SnakeOutOfBoundsException;
+import edu.uoc.ds.adt.exceptions.SnakeOutOfBoundsException;
 import edu.uoc.ds.traversal.Iterator;
 
 public interface ISnakeGame {

@@ -1,8 +1,7 @@
 package edu.uoc.ds.adt;
 
-import edu.uoc.ds.adt.expections.SnakeOutOfBoundsException;
+import edu.uoc.ds.adt.exceptions.SnakeOutOfBoundsException;
 import edu.uoc.ds.adt.model.ISnake;
-import edu.uoc.ds.adt.Segment;
 import edu.uoc.ds.adt.model.Snake;
 import edu.uoc.ds.adt.sequential.Queue;
 import edu.uoc.ds.adt.sequential.QueueArrayImpl;
