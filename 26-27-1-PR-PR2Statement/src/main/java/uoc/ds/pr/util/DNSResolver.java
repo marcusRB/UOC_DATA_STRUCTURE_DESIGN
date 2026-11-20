@@ -17,15 +17,11 @@ public class DNSResolver {
 
     private final LinkedList<DNSEntry> entries = new LinkedList<>();
 
-    /** Adds an entry; if the host is already registered its IP is replaced. O(D). */
+    /** Adds an entry. Repeated hosts are kept (the table counts every registration). O(1). */
     public void add(DNSEntry entry) {
-        DNSEntry existing = getDNSEntry(entry.getHost());
-        if (existing == null) {
-            entries.insertEnd(entry);
-        } else {
-            existing.setIp(entry.getIp());
-        }
+        entries.insertEnd(entry);
     }
+
 
     /** Adds every entry of a Set (used by DNSResolverTest). */
     public void addAllDNSEntry(Set<DNSEntry> newEntries) {
@@ -33,15 +29,19 @@ public class DNSResolver {
         while (it.hasNext()) add(it.next());
     }
 
-    /** @return the entry of the host, or null if it is not registered. O(D). */
+    /**
+     * @return the entry of the host, or null if it is not registered.
+     * If the host was registered more than once, the most recent registration wins. O(D).
+     */
     public DNSEntry getDNSEntry(String host) {
         if (host == null) return null;
+        DNSEntry found = null;
         Iterator<DNSEntry> it = entries.values();
         while (it.hasNext()) {
             DNSEntry e = it.next();
-            if (e.getHost().equalsIgnoreCase(host)) return e;
+            if (e.getHost().equalsIgnoreCase(host)) found = e;   // keep the last match
         }
-        return null;
+        return found;
     }
 
     /** @throws DNSResolverException if the host is not registered */
