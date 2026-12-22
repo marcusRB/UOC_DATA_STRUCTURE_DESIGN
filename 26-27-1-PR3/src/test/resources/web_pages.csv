@@ -1,0 +1,128 @@
+url,title,domain
+https://www.amazon.com,Amazon - Home,www.amazon.com
+https://www.amazon.com/articles/java-gui,Amazon - Java GUI Articles,www.amazon.com
+https://www.amazon.com/courses/ds,Amazon - Data Structures Course,www.amazon.com
+https://www.amazon.com/dashboard,Amazon - Dashboard,www.amazon.com
+https://www.amazon.com/docs/api/v2,Amazon - API v2 Documentation,www.amazon.com
+https://www.amazon.com/explore/popular,Amazon - Explore Popular,www.amazon.com
+https://www.amazon.com/forum/questions/1029,Amazon - Forum Question #1029,www.amazon.com
+https://www.amazon.com/help/faq,Amazon - Help & FAQ,www.amazon.com
+https://www.amazon.com/news/tech,Amazon - Tech News,www.amazon.com
+https://www.amazon.com/search?q=ds_exception,Amazon - Search: ds_exception,www.amazon.com
+https://www.amazon.com/settings/privacy,Amazon - Privacy Settings,www.amazon.com
+https://www.amazon.com/user/profile,Amazon - User Profile,www.amazon.com
+https://www.bbc.com/articles/java-gui,BBC - Java GUI Articles,www.bbc.com
+https://www.bbc.com/courses/ds,BBC - Data Structures Course,www.bbc.com
+https://www.bbc.com/docs/api/v2,BBC - API v2 Documentation,www.bbc.com
+https://www.bbc.com/explore/popular,BBC - Explore Popular,www.bbc.com
+https://www.bbc.com/forum/questions/1029,BBC - Forum Question #1029,www.bbc.com
+https://www.bbc.com/help/faq,BBC - Help & FAQ,www.bbc.com
+https://www.bbc.com/news/tech,BBC - Tech News,www.bbc.com
+https://www.bbc.com/search?q=ds_exception,BBC - Search: ds_exception,www.bbc.com
+https://www.bbc.com/settings/privacy,BBC - Privacy Settings,www.bbc.com
+https://www.bbc.com/user/profile,BBC - User Profile,www.bbc.com
+https://www.github.com,GitHub - Home,www.github.com
+https://www.github.com/articles/java-gui,GitHub - Java GUI Articles,www.github.com
+https://www.github.com/dashboard,GitHub - Dashboard,www.github.com
+https://www.github.com/docs/api/v2,GitHub - API v2 Documentation,www.github.com
+https://www.github.com/forum/questions/1029,GitHub - Forum Question #1029,www.github.com
+https://www.github.com/search?q=ds_exception,GitHub - Search: ds_exception,www.github.com
+https://www.github.com/settings/privacy,GitHub - Privacy Settings,www.github.com
+https://www.google.com,Google - Home,www.google.com
+https://www.google.com/articles/java-gui,Google - Java GUI Articles,www.google.com
+https://www.google.com/courses/ds,Google - Data Structures Course,www.google.com
+https://www.google.com/dashboard,Google - Dashboard,www.google.com
+https://www.google.com/docs/api/v2,Google - API v2 Documentation,www.google.com
+https://www.google.com/explore/popular,Google - Explore Popular,www.google.com
+https://www.google.com/forum/questions/1029,Google - Forum Question #1029,www.google.com
+https://www.google.com/help/faq,Google - Help & FAQ,www.google.com
+https://www.google.com/news/tech,Google - Tech News,www.google.com
+https://www.google.com/settings/privacy,Google - Privacy Settings,www.google.com
+https://www.google.com/user/profile,Google - User Profile,www.google.com
+https://www.linkedin.com/articles/java-gui,LinkedIn - Java GUI Articles,www.linkedin.com
+https://www.linkedin.com/courses/ds,LinkedIn - Data Structures Course,www.linkedin.com
+https://www.linkedin.com/dashboard,LinkedIn - Dashboard,www.linkedin.com
+https://www.linkedin.com/docs/api/v2,LinkedIn - API v2 Documentation,www.linkedin.com
+https://www.linkedin.com/forum/questions/1029,LinkedIn - Forum Question #1029,www.linkedin.com
+https://www.linkedin.com/help/faq,LinkedIn - Help & FAQ,www.linkedin.com
+https://www.linkedin.com/news/tech,LinkedIn - Tech News,www.linkedin.com
+https://www.linkedin.com/settings/privacy,LinkedIn - Privacy Settings,www.linkedin.com
+https://www.linkedin.com/user/profile,LinkedIn - User Profile,www.linkedin.com
+https://www.medium.com,Medium - Home,www.medium.com
+https://www.medium.com/articles/java-gui,Medium - Java GUI Articles,www.medium.com
+https://www.medium.com/courses/ds,Medium - Data Structures Course,www.medium.com
+https://www.medium.com/dashboard,Medium - Dashboard,www.medium.com
+https://www.medium.com/docs/api/v2,Medium - API v2 Documentation,www.medium.com
+https://www.medium.com/forum/questions/1029,Medium - Forum Question #1029,www.medium.com
+https://www.medium.com/help/faq,Meddium - FAQs,www.medium.com
+https://www.medium.com/news/tech,Medium - Tech News,www.medium.com
+https://www.medium.com/search?q=ds_exception,Medium - Search: ds_exception,www.medium.com
+https://www.medium.com/settings/privacy,Medium - Privacy Settings,www.medium.com
+https://www.medium.com/user/profile,Medium - User Profile,www.medium.com
+https://www.nytimes.com,The New York Times - Home,www.nytimes.com
+https://www.nytimes.com/articles/java-gui,The New York Times - Java GUI Articles,www.nytimes.com
+https://www.nytimes.com/courses/ds,The New York Times - Data Structures Course,www.nytimes.com
+https://www.nytimes.com/dashboard,The New York Times - Dashboard,www.nytimes.com
+https://www.nytimes.com/docs/api/v2,The New York Times - API v2 Documentation,www.nytimes.com
+https://www.nytimes.com/explore/popular,The New York Times - Explore Popular,www.nytimes.com
+https://www.nytimes.com/forum/questions/1029,The New York Times - Forum Question #1029,www.nytimes.com
+https://www.nytimes.com/help/faq,The New York Times - Help & FAQ,www.nytimes.com
+https://www.nytimes.com/news/tech,The New York Times - Tech News,www.nytimes.com
+https://www.nytimes.com/search?q=ds_exception,The New York Times - Search: ds_exception,www.nytimes.com
+https://www.nytimes.com/settings/privacy,The New York Times - Privacy Settings,www.nytimes.com
+https://www.nytimes.com/user/profile,The New York Times - User Profile,www.nytimes.com
+https://www.reddit.com,Reddit - Home,www.reddit.com
+https://www.reddit.com/articles/java-gui,Reddit - Java GUI Articles,www.reddit.com
+https://www.reddit.com/courses/ds,Reddit - Data Structures Course,www.reddit.com
+https://www.reddit.com/dashboard,Reddit - Dashboard,www.reddit.com
+https://www.reddit.com/docs/api/v2,Reddit - API v2 Documentation,www.reddit.com
+https://www.reddit.com/explore/popular,Reddit - Explore Popular,www.reddit.com
+https://www.reddit.com/forum/questions/1029,Reddit - Forum Question #1029,www.reddit.com
+https://www.reddit.com/help/faq,Reddit - Help & FAQ,www.reddit.com
+https://www.reddit.com/news/tech,Reddit - Tech,www.reddit.com
+https://www.reddit.com/search?q=ds_exception,Reddit - Search: ds_exception,www.reddit.com
+https://www.reddit.com/settings/privacy,Reddit - Privacy Settings,www.reddit.com
+https://www.reddit.com/user/profile,Reddit - User Profile,www.reddit.com
+https://www.stackoverflow.com,Stack Overflow - Home,www.stackoverflow.com
+https://www.stackoverflow.com/articles/java-gui,Stack Overflow - Java GUI Articles,www.stackoverflow.com
+https://www.stackoverflow.com/courses/ds,Stack Overflow - Data Structures Course,www.stackoverflow.com
+https://www.stackoverflow.com/dashboard,Stack Overflow - Dashboard,www.stackoverflow.com
+https://www.stackoverflow.com/explore/popular,Stack Overflow - Explore Popular,www.stackoverflow.com
+https://www.stackoverflow.com/news/tech,Stack Overflow - Tech News,www.stackoverflow.com
+https://www.stackoverflow.com/search?q=ds_exception,Stack Overflow - Search: ds_exception,www.stackoverflow.com
+https://www.stackoverflow.com/settings/privacy,Stack Overflow - Privacy Settings,www.stackoverflow.com
+https://www.stackoverflow.com/user/profile,Stack Overflow - User Profile,www.stackoverflow.com
+https://www.uoc.edu,UOC - Home,www.uoc.edu
+https://www.uoc.edu/articles/java-gui,UOC - Java GUI Articles,www.uoc.edu
+https://www.uoc.edu/docs/api/v2,UOC - API v2 Documentation,www.uoc.edu
+https://www.uoc.edu/explore/popular,UOC - Explore Popular,www.uoc.edu
+https://www.uoc.edu/forum/questions/1029,UOC - Forum Question #1029,www.uoc.edu
+https://www.uoc.edu/help/faq,UOC - Help & FAQ,www.uoc.edu
+https://www.uoc.edu/news/tech,UOC - Tech News,www.uoc.edu
+https://www.uoc.edu/search?q=ds_exception,UOC - Search: ds_exception,www.uoc.edu
+https://www.uoc.edu/settings/privacy,UOC - Privacy Settings,www.uoc.edu
+https://www.uoc.edu/user/profile,UOC - User Profile,www.uoc.edu
+https://www.wikipedia.org,Wikipedia,www.wikipedia.org
+https://www.wikipedia.org/courses/ds,Wikipedia - Data Structures Course,www.wikipedia.org
+https://www.wikipedia.org/dashboard,Wikipedia - Dashboard,www.wikipedia.org
+https://www.wikipedia.org/docs/api/v2,Wikipedia - API v2 Documentation,www.wikipedia.org
+https://www.wikipedia.org/explore/popular,Wikipedia - Explore Popular,www.wikipedia.org
+https://www.wikipedia.org/forum/questions/1029,Wikipedia - Forum Question #1029,www.wikipedia.org
+https://www.wikipedia.org/help/faq,Wikipedia - Help & FAQ,www.wikipedia.org
+https://www.wikipedia.org/news/tech,Wikipedia News-Tech,www.wikipedia.org
+https://www.wikipedia.org/search?q=ds_exception,Wikipedia - Search: ds_exception,www.wikipedia.org
+https://www.wikipedia.org/settings/privacy,Wikipedia - Privacy Settings,www.wikipedia.org
+https://www.wikipedia.org/user/profile,Wikipedia - User Profile,www.wikipedia.org
+https://www.youtube.com,YouTube - Home,www.youtube.com
+https://www.youtube.com/articles/java-gui,YouTube - Java GUI Articles,www.youtube.com
+https://www.youtube.com/courses/ds,YouTube - Data Structures Course,www.youtube.com
+https://www.youtube.com/dashboard,YouTube - Dashboard,www.youtube.com
+https://www.youtube.com/explore/popular,YouTube - Explore Popular,www.youtube.com
+https://www.youtube.com/forum/questions/1029,YouTube - Forum Question #1029,www.youtube.com
+https://www.youtube.com/help/faq,YouTube - Help & FAQ,www.youtube.com
+https://www.youtube.com/news/tech,YouTube - Tech News,www.youtube.com
+https://www.youtube.com/search?q=ds_exception,YouTube - Search: ds_exception,www.youtube.com
+https://www.youtube.com/settings/privacy,YouTube - Privacy Settings,www.youtube.com
+https://chatgpt.com,Open AI,chat.openai.com
+https://gemini.google.com,Gemini,gemini.google.com
+https://claude.ai,Claude,claude.ai
