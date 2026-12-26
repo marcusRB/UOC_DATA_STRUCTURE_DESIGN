@@ -34,6 +34,10 @@ public class Bookmark {
         this.title = title;
     }
 
+    public String getName() {
+        return title;
+    }
+
     public String getUrl() {
         return url;
     }

@@ -84,8 +84,8 @@ public class BrowserHelperImpl implements BrowserHelper {
     public WebPage getCurrentWebPage(String userId, String tabId) {
         UserProfile u = browser.userAccountRepository.getUserAccount(userId);
         if (u == null) return null;
-        // UserProfile aún no tiene tabs; fallback a la página actual de navegación
-        return u.getCurrentPage();
+        Tab tab = u.getTab(tabId);
+        return (tab != null ? tab.getCurrentPage() : null);
     }
 
     @Override

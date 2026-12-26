@@ -2,6 +2,8 @@ package uoc.ds.pr.model;
 
 import edu.uoc.ds.adt.sequential.*;
 import edu.uoc.ds.traversal.Iterator;
+import edu.uoc.ds.traversal.Traversal;
+import edu.uoc.ds.adt.helpers.Position;
 import uoc.ds.pr.pr2.NavigationHistory;
 import uoc.ds.pr.util.OrderedLinkedList;
 
@@ -42,6 +44,38 @@ public class UserProfile {
         this.numConfigurations = 0;
         this.navigationHistory = new NavigationHistory();
     }
+
+    // --- PR3 tabs: LinkedList, as in the PEC2 solution
+    private final List<Tab> tabs = new LinkedList<>();
+
+    public Tab getTab(String tabId) {
+        Iterator<Tab> it = tabs.values();
+        while (it.hasNext()) {
+            Tab tab = it.next();
+            if (tab.getId().equals(tabId)) return tab;
+        }
+        return null;
+    }
+
+    public void addTab(Tab tab) { tabs.insertEnd(tab); }
+
+    public void removeTab(String tabId) {
+        Traversal<Tab> t = tabs.positions();
+        while (t.hasNext()) {
+            Position<Tab> p = t.next();
+            if (p.getElem().getId().equals(tabId)) {
+                tabs.delete(p);
+                return;
+            }
+        }
+    }
+
+    public int numTabs() { return tabs.size(); }
+    public Iterator<Tab> tabs() { return tabs.values(); }
+
+    // --- PR3 folders
+    public Folder getRootFolder() { throw new UnsupportedOperationException("TODO"); }
+    public boolean hasEmptyRootFolder() { throw new UnsupportedOperationException("TODO"); }
 
     public void update(String name, String user, String pass) {
         this.name = name;

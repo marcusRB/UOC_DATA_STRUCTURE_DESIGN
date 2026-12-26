@@ -1,0 +1,508 @@
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Bookmark.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Bookmark.java
+index 30fcd68..ec1c9bf 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Bookmark.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Bookmark.java
+@@ -34,6 +34,10 @@ public class Bookmark {
+         this.title = title;
+     }
+ 
++    public String getName() {
++        return title;
++    }
++
+     public String getUrl() {
+         return url;
+     }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Download.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Download.java
+index 7ab23ed..6f3f405 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Download.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Download.java
+@@ -1,4 +1,7 @@
+ package uoc.ds.pr.model;
+ 
+ public class Download {
++    private String downloadId;
++
++    public String getDownloadId() { return downloadId; }
+ }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Extension.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Extension.java
+index 45304c1..e25ac38 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Extension.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Extension.java
+@@ -20,6 +20,11 @@ public class Extension {
+     }
+ 
+ 
++    private String developer;
++
++    public String getDeveloper() { return developer; }
++    public int getNumRatings() { throw new UnsupportedOperationException("TODO"); }
++
+     public void update(String name, String packagePath, String version) {
+         this.name = name;
+         this.packagePath = packagePath;
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Folder.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Folder.java
+new file mode 100644
+index 0000000..0b37e45
+--- /dev/null
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Folder.java
+@@ -0,0 +1,8 @@
++package uoc.ds.pr.model;
++
++public class Folder {
++    private final String name;
++
++    public Folder(String name) { this.name = name; }
++    public String getName() { return name; }
++}
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Rating.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Rating.java
+index 6613e91..143a6dc 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Rating.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Rating.java
+@@ -1,4 +1,13 @@
+ package uoc.ds.pr.model;
+ 
++import uoc.ds.pr.pr2.Browser;
++
+ public class Rating {
++    private UserProfile userProfile;
++    private Browser.Score score;
++    private String comment;
++
++    public UserProfile getUserProfile() { return userProfile; }
++    public Browser.Score getScore() { return score; }
++    public String getComment() { return comment; }
+ }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Tab.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Tab.java
+index 5f9631c..a093711 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Tab.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Tab.java
+@@ -1,4 +1,13 @@
+ package uoc.ds.pr.model;
+ 
++import uoc.ds.pr.pr2.NavigationHistory;
++
+ public class Tab {
++    private final String id;
++    private final NavigationHistory navigationHistory = new NavigationHistory();
++
++    public Tab(String id) { this.id = id; }
++    public String getId() { return id; }
++    public NavigationHistory getNavigationHistory() { return navigationHistory; }
++    public WebPage getCurrentPage() { return navigationHistory.getCurrentPage(); }
+ }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
+index 6b40e91..8ba14a3 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
+@@ -2,6 +2,8 @@ package uoc.ds.pr.model;
+ 
+ import edu.uoc.ds.adt.sequential.*;
+ import edu.uoc.ds.traversal.Iterator;
++import edu.uoc.ds.traversal.Traversal;
++import edu.uoc.ds.adt.helpers.Position;
+ import uoc.ds.pr.pr2.NavigationHistory;
+ import uoc.ds.pr.util.OrderedLinkedList;
+ 
+@@ -43,6 +45,38 @@ public class UserProfile {
+         this.navigationHistory = new NavigationHistory();
+     }
+ 
++    // --- PR3 tabs: LinkedList, as in the PEC2 solution
++    private final List<Tab> tabs = new LinkedList<>();
++
++    public Tab getTab(String tabId) {
++        Iterator<Tab> it = tabs.values();
++        while (it.hasNext()) {
++            Tab tab = it.next();
++            if (tab.getId().equals(tabId)) return tab;
++        }
++        return null;
++    }
++
++    public void addTab(Tab tab) { tabs.insertEnd(tab); }
++
++    public void removeTab(String tabId) {
++        Traversal<Tab> t = tabs.positions();
++        while (t.hasNext()) {
++            Position<Tab> p = t.next();
++            if (p.getElem().getId().equals(tabId)) {
++                tabs.delete(p);
++                return;
++            }
++        }
++    }
++
++    public int numTabs() { return tabs.size(); }
++    public Iterator<Tab> tabs() { return tabs.values(); }
++
++    // --- PR3 folders
++    public Folder getRootFolder() { throw new UnsupportedOperationException("TODO"); }
++    public boolean hasEmptyRootFolder() { throw new UnsupportedOperationException("TODO"); }
++
+     public void update(String name, String user, String pass) {
+         this.name = name;
+         this.user = user;
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/WebPage.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/WebPage.java
+index c526c21..083e6eb 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/WebPage.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/WebPage.java
+@@ -10,6 +10,17 @@ public class WebPage {
+         this.visits = 0;
+     }
+ 
++    private String title;
++    private String domain;
++
++    public void update(String title, String domain) {
++        this.title = title;
++        this.domain = domain;
++    }
++
++    public String getTitle() { return title; }
++    public String getDomain() { return domain; }
++
+     public String getUrl() {
+         return url;
+     }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserHelperImpl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserHelperImpl.java
+index 4a1bd66..a98ade1 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserHelperImpl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserHelperImpl.java
+@@ -84,8 +84,8 @@ public class BrowserHelperImpl implements BrowserHelper {
+     public WebPage getCurrentWebPage(String userId, String tabId) {
+         UserProfile u = browser.userAccountRepository.getUserAccount(userId);
+         if (u == null) return null;
+-        // UserProfile aún no tiene tabs; fallback a la página actual de navegación
+-        return u.getCurrentPage();
++        Tab tab = u.getTab(tabId);
++        return (tab != null ? tab.getCurrentPage() : null);
+     }
+ 
+     @Override
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
+index 53e6718..a41aff6 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
+@@ -29,8 +29,10 @@ public class BrowserPR2Impl implements Browser {
+     }
+ 
+     @Override
+-    public void addBookmark(String userId, String title, String url, String path) throws UserProfileNotFoundException {
++    public void addBookmark(String userId, String title, String url, String path)
++            throws UserProfileNotFoundException, FolderNotFoundException {
+         UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
++        // TODO: throw FolderNotFoundException if the path does not exist
+         userAccount.addBookmark(title, url, path);
+     }
+ 
+@@ -41,70 +43,54 @@ public class BrowserPR2Impl implements Browser {
+     }
+ 
+     @Override
+-    public void addExtension(String extensionId, String userId, String name, String packagePath, String version)   throws UserProfileNotFoundException, ExtensionNotFoundException {
+-        UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
+-        Extension extension = extensionRepository.addOrUpdateExtension(extensionId,name, packagePath, version);
+-
+-        if (!userAccount.hasExtension(extensionId)) {
+-            userAccount.addExtension(extension);
+-        }
++    public void installExtension(String userId, String extensionId) throws UserProfileNotFoundException,
++            ExtensionNotFoundException, ExtensionAlreadyInstalledException {
++        throw new UnsupportedOperationException("TODO");
+     }
+ 
+     @Override
+-    public void addCommentToExtension(String extensionId, String userId, String comment) throws ExtensionNotFoundException, UserProfileNotFoundException {
+-       Extension extension = extensionRepository.getExtensionOrThrow(extensionId);
+-       UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
+-       extension.addComment(comment, userAccount);
++    public void rateExtension(String userId, String extensionId, Score score, String comment, LocalDateTime date)
++            throws ExtensionNotFoundException, UserProfileNotFoundException, DuplicateRatingException {
++        throw new UnsupportedOperationException("TODO");
+     }
+ 
+-
+     @Override
+-    public void visitWeb(String userId, String url, LocalDateTime dateTime) throws UserProfileNotFoundException, DNSResolverException {
++    public void visitWeb(String userId, String tabId, String url, LocalDateTime dateTime)
++            throws UserProfileNotFoundException, WebPageNotFoundException, TabNotFoundException {
+         UserProfile user = userAccountRepository.getUserOrThrow(userId);
+-
+-        DNSEntry dnsEntry = dnsResolver.getDNSEntry(url);
+-        if (dnsEntry == null) {
+-            throw new DNSResolverException();
+-        }
+-
++        Tab tab = getTabOrThrow(user, tabId);
+         WebPage webPage = webPageRepository.getWebPage(url);
+         if (webPage == null) {
+-            webPage = user.addVisitToHistory(url, dateTime);
+-            this.webPageRepository.add(webPage);
+-        }
+-        else {
+-            webPage = user.addVisitToHistory(url, dateTime, webPage);
+-        }
+-
+-        user.getNavigationHistory().visit(webPage);
+-
+-        if (this.mostVisitedWeb == null || webPage.getVisits() > mostVisitedWeb.getVisits()) {
+-            this.mostVisitedWeb = webPage;
++            throw new WebPageNotFoundException();
+         }
++        user.addVisitToHistory(url, dateTime, webPage);
++        tab.getNavigationHistory().visit(webPage);
++        // TODO: per-user visit counter and top-10 vector
+     }
+ 
+     @Override
+-    public WebPage backWeb(String userId) throws UserProfileNotFoundException {
+-        UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
+-        WebPage webPage =  userAccount.getNavigationHistory().back();
+-
+-        return webPage;
++    public WebPage backWeb(String userId, String tabId) throws UserProfileNotFoundException, TabNotFoundException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        return getTabOrThrow(user, tabId).getNavigationHistory().back();
+     }
+ 
+     @Override
+-    public WebPage forwardWeb(String userID) throws UserProfileNotFoundException {
+-        UserProfile userAccount = userAccountRepository.getUserOrThrow(userID);
+-        WebPage webPage =  userAccount.getNavigationHistory().forward();
++    public WebPage forwardWeb(String userId, String tabId) throws UserProfileNotFoundException, TabNotFoundException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        return getTabOrThrow(user, tabId).getNavigationHistory().forward();
++    }
+ 
+-        return webPage;
++    protected Tab getTabOrThrow(UserProfile user, String tabId) throws TabNotFoundException {
++        Tab tab = user.getTab(tabId);
++        if (tab == null) {
++            throw new TabNotFoundException();
++        }
++        return tab;
+     }
+ 
+     @Override
+-    public WebPage getMostVisitedWeb()  throws NoWebPagesFoundException{
+-        if (mostVisitedWeb == null) {
+-            throw new NoWebPagesFoundException();
+-        }
+-        return mostVisitedWeb;
++    public Iterator<WebPage> getTop10MostVisitedWebs() throws NoWebPagesFoundException {
++        throw new UnsupportedOperationException("TODO");
+     }
+ 
+     @Override
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
+index 3d09cd8..3b55410 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
+@@ -4,8 +4,7 @@ import edu.uoc.ds.traversal.Iterator;
+ import uoc.ds.pr.model.Tab;
+ import uoc.ds.pr.model.UserProfile;
+ 
+-public class BrowserHelperImpl extends uoc.ds.pr.pr2.BrowserHelperImpl
+-        implements BrowserHelper {
++public class BrowserHelperImpl extends uoc.ds.pr.pr2.BrowserHelperImpl implements BrowserHelper {
+ 
+     private final BrowserImpl browser;
+ 
+@@ -16,34 +15,22 @@ public class BrowserHelperImpl extends uoc.ds.pr.pr2.BrowserHelperImpl
+ 
+     @Override
+     public int numTabs(String userId) {
+-        UserProfile u = browser.userAccountRepository.getUserAccount(userId);
+-        return 0; // pendiente: u.getTabs().size() cuando existan tabs
++        UserProfile u = browser.findUser(userId);
++        return (u != null ? u.numTabs() : 0);
+     }
+ 
+     @Override
+     public Iterator<Tab> tabs(String userId) {
+-        return null; // pendiente: u.getTabs().values() cuando existan tabs
++        UserProfile u = browser.findUser(userId);
++        return (u != null ? u.tabs() : null);
+     }
+ 
+     @Override
+-    public boolean folderExists(String userId, String path) {
+-        UserProfile u = browser.userAccountRepository.getUserAccount(userId);
+-        if (u == null) return false;
+-        try {
+-            browser.resolveFolderPublic(u, path);
+-            return true;
+-        } catch (RuntimeException e) {
+-            return false;
+-        }
+-    }
++    public boolean folderExists(String userId, String path) { throw new UnsupportedOperationException("TODO"); }
+ 
+     @Override
+-    public int numPendingDownloads(String userId) {
+-        return 0; // pendiente: u.getPendingDownloads().size()
+-    }
++    public int numPendingDownloads(String userId) { throw new UnsupportedOperationException("TODO"); }
+ 
+     @Override
+-    public int numCompletedDownloads(String userId) {
+-        return 0; // pendiente: u.getCompletedDownloads().size()
+-    }
+-}
+\ No newline at end of file
++    public int numCompletedDownloads(String userId) { throw new UnsupportedOperationException("TODO"); }
++}
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
+index 66b20ca..2b8da0c 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
+@@ -2,6 +2,7 @@
+ package uoc.ds.pr.pr3;
+ 
+ import edu.uoc.ds.traversal.Iterator;
++import uoc.ds.pr.exceptions.*;
+ import uoc.ds.pr.model.*;
+ import uoc.ds.pr.pr2.BrowserPR2Impl;
+ import java.time.LocalDateTime;
+@@ -10,58 +11,74 @@ public class BrowserImpl extends BrowserPR2Impl implements Browser {
+ 
+     @Override public void addCertifiedExtension(String id, String name, String dev,
+                                                 String pkg, String ver) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+-    @Override public void openTab(String userId, String tabId) {
+-        throw new UnsupportedOperationException();
++    @Override
++    public void openTab(String userId, String tabId)
++            throws UserProfileNotFoundException, TabAlreadyExistsException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        if (user.getTab(tabId) != null) {
++            throw new TabAlreadyExistsException();
++        }
++        user.addTab(new Tab(tabId));
+     }
+-    @Override public void closeTab(String userId, String tabId) {
+-        throw new UnsupportedOperationException();
++
++    @Override
++    public void closeTab(String userId, String tabId)
++            throws UserProfileNotFoundException, TabNotFoundException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        getTabOrThrow(user, tabId);
++        user.removeTab(tabId);
+     }
++
+     @Override public void addBookmarkFolder(String userId, String parentPath, String name) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public Iterator<Bookmark> getBookmarksByFolder(String userId, String folderPath) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+-    @Override public Integer getVisitsByUserAndPage(String userId, String url) {
+-        throw new UnsupportedOperationException();
++    @Override public int getVisitsByUserAndPage(String userId, String url) {
++        throw new UnsupportedOperationException("TODO");
+     }
+-    @Override public void requestDownload(int id, String userId, String url,
++    @Override public void requestDownload(String id, String userId, String url,
+                                           String name, int size, Urgency urgency,
+                                           LocalDateTime dt) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public Download processDownload(String userId) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public Iterator<Download> getCompletedDownloads(String userId) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public Iterator<Rating> getRatingsByExtension(String extensionId) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public Iterator<Extension> getTop10MostRatedExtensions() {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public Iterator<WebPage> getNextPages(String url) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public WebPage getMostFrequentNextPage(String url) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public Iterator<WebPage> getSuggestedPages(String url) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public Iterator<WebPage> getPreviousPages(String url) {
+-        throw new UnsupportedOperationException();
++        throw new UnsupportedOperationException("TODO");
+     }
+     @Override public BrowserHelper getHelper() {
+-        throw new UnsupportedOperationException();
++        return new BrowserHelperImpl(this);
+     }
+ 
+-    public Folder resolveFolderForHelper(UserProfile u, String path) {
+-        return resolveFolder(u, path);
++    @Override public void addWebPage(String url, String title, String domain) throws DNSResolverException {
++        throw new UnsupportedOperationException("TODO");
+     }
+ 
++    /** Lets the helper (same package) read a profile without touching protected fields. */
++    UserProfile findUser(String userId) {
++        return userAccountRepository.getUserAccount(userId);
++    }
+ }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/BookmarkTree.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/BookmarkTree.java
+new file mode 100644
+index 0000000..188d141
+--- /dev/null
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/BookmarkTree.java
+@@ -0,0 +1,19 @@
++package uoc.ds.pr.util;
++
++import edu.uoc.ds.traversal.Iterator;
++import uoc.ds.pr.exceptions.BookmarkNotFoundException;
++import uoc.ds.pr.model.Bookmark;
++
++public class BookmarkTree {
++    public BookmarkTree() { }
++    public BookmarkTree(String rootName) { }
++    public String getWorkDir() { throw new UnsupportedOperationException("TODO"); }
++    public void createdFolder(String parentPath, String name) { throw new UnsupportedOperationException("TODO"); }
++    public boolean exists(String path) { throw new UnsupportedOperationException("TODO"); }
++    public void newBookMark(Bookmark bookmark) { throw new UnsupportedOperationException("TODO"); }
++    public Bookmark getBookmark(String path, String name) { throw new UnsupportedOperationException("TODO"); }
++    public Iterator<Bookmark> getBookmarks(String path) throws BookmarkNotFoundException { throw new UnsupportedOperationException("TODO"); }
++    public Iterator<Bookmark> getAllBookmarks() { throw new UnsupportedOperationException("TODO"); }
++    public int size() { throw new UnsupportedOperationException("TODO"); }
++    public int numBookmarks() { throw new UnsupportedOperationException("TODO"); }
++}
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/OrderedVector.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/OrderedVector.java
+new file mode 100644
+index 0000000..3c89653
+--- /dev/null
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/OrderedVector.java
+@@ -0,0 +1,13 @@
++package uoc.ds.pr.util;
++
++import edu.uoc.ds.traversal.Iterator;
++import java.util.Comparator;
++
++public class OrderedVector<E> {
++    public OrderedVector(int length, Comparator<E> comparator) { }
++    public void update(E elem) { throw new UnsupportedOperationException("TODO"); }
++    public void delete(E elem) { throw new UnsupportedOperationException("TODO"); }
++    public int size() { throw new UnsupportedOperationException("TODO"); }
++    public boolean isFull() { throw new UnsupportedOperationException("TODO"); }
++    public Iterator<E> values() { throw new UnsupportedOperationException("TODO"); }
++}

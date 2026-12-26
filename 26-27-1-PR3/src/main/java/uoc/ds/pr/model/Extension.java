@@ -20,6 +20,11 @@ public class Extension {
     }
 
 
+    private String developer;
+
+    public String getDeveloper() { return developer; }
+    public int getNumRatings() { throw new UnsupportedOperationException("TODO"); }
+
     public void update(String name, String packagePath, String version) {
         this.name = name;
         this.packagePath = packagePath;

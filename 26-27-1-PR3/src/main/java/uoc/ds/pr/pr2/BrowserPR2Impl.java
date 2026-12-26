@@ -29,8 +29,10 @@ public class BrowserPR2Impl implements Browser {
     }
 
     @Override
-    public void addBookmark(String userId, String title, String url, String path) throws UserProfileNotFoundException {
+    public void addBookmark(String userId, String title, String url, String path)
+            throws UserProfileNotFoundException, FolderNotFoundException {
         UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
+        // TODO: throw FolderNotFoundException if the path does not exist
         userAccount.addBookmark(title, url, path);
     }
 
@@ -41,70 +43,54 @@ public class BrowserPR2Impl implements Browser {
     }
 
     @Override
-    public void addExtension(String extensionId, String userId, String name, String packagePath, String version)   throws UserProfileNotFoundException, ExtensionNotFoundException {
-        UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
-        Extension extension = extensionRepository.addOrUpdateExtension(extensionId,name, packagePath, version);
-
-        if (!userAccount.hasExtension(extensionId)) {
-            userAccount.addExtension(extension);
-        }
+    public void installExtension(String userId, String extensionId) throws UserProfileNotFoundException,
+            ExtensionNotFoundException, ExtensionAlreadyInstalledException {
+        throw new UnsupportedOperationException("TODO");
     }
 
     @Override
-    public void addCommentToExtension(String extensionId, String userId, String comment) throws ExtensionNotFoundException, UserProfileNotFoundException {
-       Extension extension = extensionRepository.getExtensionOrThrow(extensionId);
-       UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
-       extension.addComment(comment, userAccount);
+    public void rateExtension(String userId, String extensionId, Score score, String comment, LocalDateTime date)
+            throws ExtensionNotFoundException, UserProfileNotFoundException, DuplicateRatingException {
+        throw new UnsupportedOperationException("TODO");
     }
 
-
     @Override
-    public void visitWeb(String userId, String url, LocalDateTime dateTime) throws UserProfileNotFoundException, DNSResolverException {
+    public void visitWeb(String userId, String tabId, String url, LocalDateTime dateTime)
+            throws UserProfileNotFoundException, WebPageNotFoundException, TabNotFoundException {
         UserProfile user = userAccountRepository.getUserOrThrow(userId);
-
-        DNSEntry dnsEntry = dnsResolver.getDNSEntry(url);
-        if (dnsEntry == null) {
-            throw new DNSResolverException();
-        }
-
+        Tab tab = getTabOrThrow(user, tabId);
         WebPage webPage = webPageRepository.getWebPage(url);
         if (webPage == null) {
-            webPage = user.addVisitToHistory(url, dateTime);
-            this.webPageRepository.add(webPage);
+            throw new WebPageNotFoundException();
         }
-        else {
-            webPage = user.addVisitToHistory(url, dateTime, webPage);
-        }
-
-        user.getNavigationHistory().visit(webPage);
-
-        if (this.mostVisitedWeb == null || webPage.getVisits() > mostVisitedWeb.getVisits()) {
-            this.mostVisitedWeb = webPage;
-        }
+        user.addVisitToHistory(url, dateTime, webPage);
+        tab.getNavigationHistory().visit(webPage);
+        // TODO: per-user visit counter and top-10 vector
     }
 
     @Override
-    public WebPage backWeb(String userId) throws UserProfileNotFoundException {
-        UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
-        WebPage webPage =  userAccount.getNavigationHistory().back();
-
-        return webPage;
+    public WebPage backWeb(String userId, String tabId) throws UserProfileNotFoundException, TabNotFoundException {
+        UserProfile user = userAccountRepository.getUserOrThrow(userId);
+        return getTabOrThrow(user, tabId).getNavigationHistory().back();
     }
 
     @Override
-    public WebPage forwardWeb(String userID) throws UserProfileNotFoundException {
-        UserProfile userAccount = userAccountRepository.getUserOrThrow(userID);
-        WebPage webPage =  userAccount.getNavigationHistory().forward();
-
-        return webPage;
+    public WebPage forwardWeb(String userId, String tabId) throws UserProfileNotFoundException, TabNotFoundException {
+        UserProfile user = userAccountRepository.getUserOrThrow(userId);
+        return getTabOrThrow(user, tabId).getNavigationHistory().forward();
     }
 
-    @Override
-    public WebPage getMostVisitedWeb()  throws NoWebPagesFoundException{
-        if (mostVisitedWeb == null) {
-            throw new NoWebPagesFoundException();
+    protected Tab getTabOrThrow(UserProfile user, String tabId) throws TabNotFoundException {
+        Tab tab = user.getTab(tabId);
+        if (tab == null) {
+            throw new TabNotFoundException();
         }
-        return mostVisitedWeb;
+        return tab;
+    }
+
+    @Override
+    public Iterator<WebPage> getTop10MostVisitedWebs() throws NoWebPagesFoundException {
+        throw new UnsupportedOperationException("TODO");
     }
 
     @Override
