@@ -59,4 +59,9 @@ public class BrowserImpl extends BrowserPR2Impl implements Browser {
     @Override public BrowserHelper getHelper() {
         throw new UnsupportedOperationException();
     }
+
+    public Folder resolveFolderForHelper(UserProfile u, String path) {
+        return resolveFolder(u, path);
+    }
+
 }
