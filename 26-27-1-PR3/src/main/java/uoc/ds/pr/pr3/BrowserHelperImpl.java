@@ -32,9 +32,11 @@ public class BrowserHelperImpl extends uoc.ds.pr.pr2.BrowserHelperImpl
         }
     }
 
-    @Override public int numPendingDownloads(String userId) {
+    @Override
+    public int numPendingDownloads(String userId) {
         throw new UnsupportedOperationException();
     }
+
     @Override
     public int numCompletedDownloads(String userId) {
         UserProfile u = browser.getUsers().getOrNull(userId);

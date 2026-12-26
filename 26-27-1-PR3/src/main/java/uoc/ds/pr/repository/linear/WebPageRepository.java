@@ -27,4 +27,8 @@ public class WebPageRepository {
     public void add(WebPage webPage) {
         this.webPageSet.add(webPage);
     }
+
+    public int numWebPages() {
+        return webPageSet.size();
+    }
 }

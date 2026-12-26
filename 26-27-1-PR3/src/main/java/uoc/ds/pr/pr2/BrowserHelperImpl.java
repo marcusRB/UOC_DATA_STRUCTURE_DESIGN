@@ -68,9 +68,7 @@ public class BrowserHelperImpl implements BrowserHelper {
     }
 
     @Override
-    public int numCommentsByExtension(String extensionId) {
-        Extension extension = browser.extensionRepository.getExtension(extensionId);
-        return (extension!=null?extension.numComments():0);
+    public int numRatingsByExtension(String extensionId) {
     }
 
     @Override
@@ -120,4 +118,8 @@ public class BrowserHelperImpl implements BrowserHelper {
         return browser.getPages().getOrNull(tab.getCurrentUrl());
     }
 
+    @Override
+    public int numWebPages() {
+        return browser.webPageRepository.numWebPages();
+    }
 }
