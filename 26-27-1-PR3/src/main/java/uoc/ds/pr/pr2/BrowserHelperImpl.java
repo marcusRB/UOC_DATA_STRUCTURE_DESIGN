@@ -106,4 +106,18 @@ public class BrowserHelperImpl implements BrowserHelper {
        return  browser.dnsResolver.size();
     }
 
+    @Override
+    public WebPage getWebPage(String url) {
+        return browser.getPages().getOrNull(url);
+    }
+
+    @Override
+    public WebPage getCurrentWebPage(String userId, String tabId) {
+        UserProfile u = browser.getUsers().getOrNull(userId);
+        if (u == null) return null;
+        Tab tab = u.getTabs().get(tabId);
+        if (tab == null || tab.getCurrentUrl() == null) return null;
+        return browser.getPages().getOrNull(tab.getCurrentUrl());
+    }
+
 }

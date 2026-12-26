@@ -4,10 +4,10 @@ import uoc.ds.pr.exceptions.UserProfileNotFoundException;
 import uoc.ds.pr.model.UserProfile;
 import uoc.ds.pr.util.DSListArray;
 
-import static uoc.ds.pr.pr2.Browser.MAX_USERS_ACCOUNTS;
-
 
 public class UserProfileRepository extends AbstractRepository<UserProfile> {
+
+    public static final int MAX_USERS_ACCOUNTS = 10_000;
 
     public UserProfileRepository() {
         super(new DSListArray<>(MAX_USERS_ACCOUNTS));
