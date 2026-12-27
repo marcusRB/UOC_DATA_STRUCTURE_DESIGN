@@ -14,7 +14,7 @@ public class BrowserPR2Impl implements Browser {
     protected ExtensionRepository extensionRepository;
     protected OrderedVector<Extension> topRatedExtensions;
     protected WebPageRepository webPageRepository;
-    protected WebPage mostVisitedWeb;
+    protected OrderedVector<WebPage> topVisitedWebs;
     protected DNSResolver dnsResolver;
 
     public BrowserPR2Impl() {
@@ -25,7 +25,11 @@ public class BrowserPR2Impl implements Browser {
             int byRatings = Integer.compare(a.getNumRatings(), b.getNumRatings());
             return byRatings != 0 ? byRatings : b.getExtensionId().compareTo(a.getExtensionId());
         });
-        this.mostVisitedWeb = null;
+        // More visits first; on a tie, alphabetical URL
+        this.topVisitedWebs = new OrderedVector<>(MAX_TOP_VISITED_WEBS, (a, b) -> {
+            int byVisits = Integer.compare(a.getVisits(), b.getVisits());
+            return byVisits != 0 ? byVisits : b.getUrl().compareTo(a.getUrl());
+        });
         this.webPageRepository = new WebPageRepository();
         this.dnsResolver = new DNSResolver();
     }
@@ -85,9 +89,13 @@ public class BrowserPR2Impl implements Browser {
         if (webPage == null) {
             throw new WebPageNotFoundException();
         }
-        user.addVisitToHistory(url, dateTime, webPage);
+        WebPage previous = tab.getCurrentPage();
+        user.addVisitToHistory(webPage, dateTime);
         tab.getNavigationHistory().visit(webPage);
-        // TODO: per-user visit counter and top-10 vector
+        topVisitedWebs.update(webPage);
+        if (previous != null) {
+            registerTransition(previous, webPage);
+        }
     }
 
     @Override
@@ -102,6 +110,10 @@ public class BrowserPR2Impl implements Browser {
         return getTabOrThrow(user, tabId).getNavigationHistory().forward();
     }
 
+    /** Hook for the PR3 transition graph. */
+    protected void registerTransition(WebPage from, WebPage to) {
+    }
+
     protected Tab getTabOrThrow(UserProfile user, String tabId) throws TabNotFoundException {
         Tab tab = user.getTab(tabId);
         if (tab == null) {
@@ -112,7 +124,10 @@ public class BrowserPR2Impl implements Browser {
 
     @Override
     public Iterator<WebPage> getTop10MostVisitedWebs() throws NoWebPagesFoundException {
-        throw new UnsupportedOperationException("TODO");
+        if (topVisitedWebs.isEmpty()) {
+            throw new NoWebPagesFoundException();
+        }
+        return topVisitedWebs.values();
     }
 
     @Override

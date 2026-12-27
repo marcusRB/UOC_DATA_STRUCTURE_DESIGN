@@ -1,0 +1,815 @@
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Download.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Download.java
+index 6f3f405..dc969d3 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Download.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/Download.java
+@@ -1,7 +1,41 @@
+ package uoc.ds.pr.model;
+ 
+-public class Download {
+-    private String downloadId;
++import uoc.ds.pr.pr3.Browser;
++
++import java.time.LocalDateTime;
++
++public class Download implements Comparable<Download> {
++    private final String downloadId;
++    private final String url;
++    private final String fileName;
++    private final int size;
++    private final Browser.Urgency urgency;
++    private final LocalDateTime dateTime;
++
++    public Download(String downloadId, String url, String fileName, int size,
++                    Browser.Urgency urgency, LocalDateTime dateTime) {
++        this.downloadId = downloadId;
++        this.url = url;
++        this.fileName = fileName;
++        this.size = size;
++        this.urgency = urgency;
++        this.dateTime = dateTime;
++    }
++
++    /** "Smaller" means served first: urgency (HIGH first), size, date, identifier. */
++    @Override
++    public int compareTo(Download o) {
++        int result = urgency.compareTo(o.urgency);
++        if (result == 0) result = Integer.compare(size, o.size);
++        if (result == 0) result = dateTime.compareTo(o.dateTime);
++        if (result == 0) result = downloadId.compareTo(o.downloadId);
++        return result;
++    }
+ 
+     public String getDownloadId() { return downloadId; }
++    public String getUrl() { return url; }
++    public String getFileName() { return fileName; }
++    public int getSize() { return size; }
++    public Browser.Urgency getUrgency() { return urgency; }
++    public LocalDateTime getDateTime() { return dateTime; }
+ }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
+index f16cd63..3597f34 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
+@@ -5,6 +5,8 @@ import edu.uoc.ds.traversal.Iterator;
+ import edu.uoc.ds.traversal.Traversal;
+ import edu.uoc.ds.adt.helpers.Position;
+ import uoc.ds.pr.pr2.NavigationHistory;
++import edu.uoc.ds.adt.nonlinear.DictionaryAVLImpl;
++import edu.uoc.ds.adt.nonlinear.PriorityQueue;
+ import uoc.ds.pr.util.OrderedLinkedList;
+ import uoc.ds.pr.util.BookmarkTree;
+ 
+@@ -19,14 +21,14 @@ public class UserProfile {
+     private String pass;
+ 
+     private List<HistoryWebPage> history;
+-    private Set<WebPage> webPages;
++    private final DictionaryAVLImpl<String, VisitedPage> visitedPages = new DictionaryAVLImpl<>();
+     private final BookmarkTree bookmarks = new BookmarkTree();
+     private List<Extension> extensions;
+ 
+     private ConfigurationOption[] configurations;
+     private int numConfigurations;
+ 
+-    private WebPage mostVisitedWeb;
++    private VisitedPage mostVisited;
+     private NavigationHistory navigationHistory;
+ 
+ 
+@@ -37,9 +39,7 @@ public class UserProfile {
+         this.pass = pass;
+ 
+         this.history = new OrderedLinkedList<>(); ///LinkedList<>();
+-        this.webPages = new SetLinkedListImpl<>();
+         this.extensions = new LinkedList<>();
+-        this.mostVisitedWeb = null;
+         this.configurations = new ConfigurationOption[MAX_CONFIGURATIONS];
+         this.numConfigurations = 0;
+         this.navigationHistory = new NavigationHistory();
+@@ -144,7 +144,12 @@ public class UserProfile {
+     }
+ 
+     public WebPage getMostVisitedWeb() {
+-        return (this.mostVisitedWeb != null) ? this.mostVisitedWeb : null;
++        return (mostVisited != null) ? mostVisited.getWebPage() : null;
++    }
++
++    public int getVisits(String url) {
++        VisitedPage visited = visitedPages.get(url);
++        return (visited != null) ? visited.getVisits() : 0;
+     }
+ 
+     public String getUserId() {
+@@ -226,41 +231,39 @@ public class UserProfile {
+         return  l.peekLast();
+     }
+ 
+-    public WebPage addVisitToHistory(String url, LocalDateTime dateTime) {
+-        return addVisitToHistory(url, dateTime, null);
+-    }
+-
++    public void addVisitToHistory(WebPage webPage, LocalDateTime dateTime) {
++        history.insertEnd(new HistoryWebPage(webPage.getUrl(), dateTime));
+ 
+-        public WebPage addVisitToHistory(String url, LocalDateTime dateTime, WebPage webPage) {
+-        HistoryWebPage historyWebPage = new HistoryWebPage(url, dateTime);
+-       // WebPage webPage = getWebPage(url);
+-        if (webPage == null) {
+-            webPage = new WebPage(url);
+-            webPages.add(webPage);
++        VisitedPage visited = visitedPages.get(webPage.getUrl());
++        if (visited == null) {
++            visited = new VisitedPage(webPage);
++            visitedPages.put(webPage.getUrl(), visited);
+         }
+-
+-        this.history.insertEnd(historyWebPage);
++        visited.incVisits();
+         webPage.incVisits();
+ 
+-
+-        if (this.mostVisitedWeb == null || webPage.getVisits() > mostVisitedWeb.getVisits()) {
+-            this.mostVisitedWeb = webPage;
++        if (mostVisited == null || visited.getVisits() > mostVisited.getVisits()) {
++            mostVisited = visited;
+         }
+-
+-        return webPage;
+     }
+ 
+-    public WebPage getWebPage(String url) {
+-        Iterator<WebPage> it = webPages.values();
+-        while (it.hasNext()) {
+-            WebPage webPage = it.next();
+-            if (webPage.getUrl().equals(url)) {
+-                return webPage;
+-            }
+-        }
+-        return null;
++    // --- downloads
++    private static final int MAX_PENDING_DOWNLOADS = 100;
++    private final PriorityQueue<Download> pendingDownloads =
++            new PriorityQueue<>(MAX_PENDING_DOWNLOADS, Download::compareTo);
++    private final List<Download> completedDownloads = new LinkedList<>();
++
++    public void addDownload(Download download) { pendingDownloads.add(download); }
++
++    public Download processNextDownload() {
++        Download download = pendingDownloads.poll();
++        completedDownloads.insertEnd(download);
++        return download;
+     }
+ 
++    public int numPendingDownloads() { return pendingDownloads.size(); }
++    public int numCompletedDownloads() { return completedDownloads.size(); }
++    public Iterator<Download> completedDownloads() { return completedDownloads.values(); }
+ 
+     public WebPage getCurrentPage() {
+         return getNavigationHistory().getCurrentPage();
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/VisitedPage.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/VisitedPage.java
+new file mode 100644
+index 0000000..83ead99
+--- /dev/null
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/VisitedPage.java
+@@ -0,0 +1,13 @@
++package uoc.ds.pr.model;
++
++/** A page visited by one user, with that user's number of visits. */
++public class VisitedPage {
++    private final WebPage webPage;
++    private int visits;
++
++    public VisitedPage(WebPage webPage) { this.webPage = webPage; }
++
++    public void incVisits() { visits++; }
++    public int getVisits() { return visits; }
++    public WebPage getWebPage() { return webPage; }
++}
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
+index 0ad5882..cc1b241 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
+@@ -14,7 +14,7 @@ public class BrowserPR2Impl implements Browser {
+     protected ExtensionRepository extensionRepository;
+     protected OrderedVector<Extension> topRatedExtensions;
+     protected WebPageRepository webPageRepository;
+-    protected WebPage mostVisitedWeb;
++    protected OrderedVector<WebPage> topVisitedWebs;
+     protected DNSResolver dnsResolver;
+ 
+     public BrowserPR2Impl() {
+@@ -25,7 +25,11 @@ public class BrowserPR2Impl implements Browser {
+             int byRatings = Integer.compare(a.getNumRatings(), b.getNumRatings());
+             return byRatings != 0 ? byRatings : b.getExtensionId().compareTo(a.getExtensionId());
+         });
+-        this.mostVisitedWeb = null;
++        // More visits first; on a tie, alphabetical URL
++        this.topVisitedWebs = new OrderedVector<>(MAX_TOP_VISITED_WEBS, (a, b) -> {
++            int byVisits = Integer.compare(a.getVisits(), b.getVisits());
++            return byVisits != 0 ? byVisits : b.getUrl().compareTo(a.getUrl());
++        });
+         this.webPageRepository = new WebPageRepository();
+         this.dnsResolver = new DNSResolver();
+     }
+@@ -85,9 +89,13 @@ public class BrowserPR2Impl implements Browser {
+         if (webPage == null) {
+             throw new WebPageNotFoundException();
+         }
+-        user.addVisitToHistory(url, dateTime, webPage);
++        WebPage previous = tab.getCurrentPage();
++        user.addVisitToHistory(webPage, dateTime);
+         tab.getNavigationHistory().visit(webPage);
+-        // TODO: per-user visit counter and top-10 vector
++        topVisitedWebs.update(webPage);
++        if (previous != null) {
++            registerTransition(previous, webPage);
++        }
+     }
+ 
+     @Override
+@@ -102,6 +110,10 @@ public class BrowserPR2Impl implements Browser {
+         return getTabOrThrow(user, tabId).getNavigationHistory().forward();
+     }
+ 
++    /** Hook for the PR3 transition graph. */
++    protected void registerTransition(WebPage from, WebPage to) {
++    }
++
+     protected Tab getTabOrThrow(UserProfile user, String tabId) throws TabNotFoundException {
+         Tab tab = user.getTab(tabId);
+         if (tab == null) {
+@@ -112,7 +124,10 @@ public class BrowserPR2Impl implements Browser {
+ 
+     @Override
+     public Iterator<WebPage> getTop10MostVisitedWebs() throws NoWebPagesFoundException {
+-        throw new UnsupportedOperationException("TODO");
++        if (topVisitedWebs.isEmpty()) {
++            throw new NoWebPagesFoundException();
++        }
++        return topVisitedWebs.values();
+     }
+ 
+     @Override
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
+index df5993d..0c7eb3a 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
+@@ -32,8 +32,14 @@ public class BrowserHelperImpl extends uoc.ds.pr.pr2.BrowserHelperImpl implement
+     }
+ 
+     @Override
+-    public int numPendingDownloads(String userId) { throw new UnsupportedOperationException("TODO"); }
++    public int numPendingDownloads(String userId) {
++        UserProfile u = browser.findUser(userId);
++        return (u != null ? u.numPendingDownloads() : 0);
++    }
+ 
+     @Override
+-    public int numCompletedDownloads(String userId) { throw new UnsupportedOperationException("TODO"); }
++    public int numCompletedDownloads(String userId) {
++        UserProfile u = browser.findUser(userId);
++        return (u != null ? u.numCompletedDownloads() : 0);
++    }
+ }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
+index 36c5c20..f3ff1b7 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
+@@ -1,6 +1,13 @@
+ // src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
+ package uoc.ds.pr.pr3;
+ 
++import edu.uoc.ds.adt.nonlinear.graphs.DirectedEdge;
++import edu.uoc.ds.adt.nonlinear.graphs.DirectedGraph;
++import edu.uoc.ds.adt.nonlinear.graphs.DirectedGraphImpl;
++import edu.uoc.ds.adt.nonlinear.graphs.Edge;
++import edu.uoc.ds.adt.nonlinear.graphs.Vertex;
++import edu.uoc.ds.adt.sequential.LinkedList;
++import edu.uoc.ds.adt.sequential.List;
+ import edu.uoc.ds.traversal.Iterator;
+ import uoc.ds.pr.exceptions.*;
+ import uoc.ds.pr.model.*;
+@@ -9,6 +16,59 @@ import java.time.LocalDateTime;
+ 
+ public class BrowserImpl extends BrowserPR2Impl implements Browser {
+ 
++    /** Vertices are URLs; each edge label counts the times that transition happened. */
++    private final DirectedGraph<String, Integer> transitions = new DirectedGraphImpl<>();
++
++    @Override
++    protected void registerTransition(WebPage from, WebPage to) {
++        Vertex<String> source = vertexFor(from.getUrl());
++        Vertex<String> target = vertexFor(to.getUrl());
++        DirectedEdge<Integer, String> edge = transitions.getEdge(source, target);
++        if (edge == null) {
++            edge = transitions.newEdge(source, target);
++            edge.setLabel(1);
++        } else {
++            edge.setLabel(edge.getLabel() + 1);
++        }
++    }
++
++    private Vertex<String> vertexFor(String url) {
++        Vertex<String> vertex = transitions.getVertex(url);
++        return (vertex != null) ? vertex : transitions.newVertex(url);
++    }
++
++    private WebPage getWebPageOrThrow(String url) throws WebPageNotFoundException {
++        WebPage page = webPageRepository.getWebPage(url);
++        if (page == null) {
++            throw new WebPageNotFoundException();
++        }
++        return page;
++    }
++
++    /** Pages one transition after (outgoing) or before the given one. */
++    private List<WebPage> neighbours(String url, boolean outgoing) {
++        List<WebPage> result = new LinkedList<>();
++        Vertex<String> vertex = transitions.getVertex(url);
++        if (vertex == null) return result;
++        Iterator<Edge<Integer, String>> it = outgoing
++                ? transitions.edgesWithSource(vertex)
++                : transitions.edgedWithDestination(vertex);
++        while (it.hasNext()) {
++            DirectedEdge<Integer, String> edge = (DirectedEdge<Integer, String>) it.next();
++            Vertex<String> other = outgoing ? edge.getVertexDst() : edge.getVertexSrc();
++            result.insertEnd(webPageRepository.getWebPage(other.getValue()));
++        }
++        return result;
++    }
++
++    private boolean contains(List<WebPage> pages, WebPage page) {
++        Iterator<WebPage> it = pages.values();
++        while (it.hasNext()) {
++            if (it.next() == page) return true;
++        }
++        return false;
++    }
++
+     @Override
+     public void addCertifiedExtension(String extensionId, String name, String developer,
+                                       String packagePath, String version) {
+@@ -50,19 +110,36 @@ public class BrowserImpl extends BrowserPR2Impl implements Browser {
+         return user.getBookmarkTree().getBookmarks(folderPath);
+     }
+ 
+-    @Override public int getVisitsByUserAndPage(String userId, String url) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public int getVisitsByUserAndPage(String userId, String url)
++            throws UserProfileNotFoundException, WebPageNotFoundException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        getWebPageOrThrow(url);
++        return user.getVisits(url);
+     }
+-    @Override public void requestDownload(String id, String userId, String url,
+-                                          String name, int size, Urgency urgency,
+-                                          LocalDateTime dt) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public void requestDownload(String downloadId, String userId, String url, String fileName, int size,
++                                Urgency urgency, LocalDateTime dateTime) throws UserProfileNotFoundException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        user.addDownload(new Download(downloadId, url, fileName, size, urgency, dateTime));
+     }
+-    @Override public Download processDownload(String userId) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public Download processDownload(String userId)
++            throws UserProfileNotFoundException, NoPendingDownloadsException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        if (user.numPendingDownloads() == 0) {
++            throw new NoPendingDownloadsException();
++        }
++        return user.processNextDownload();
+     }
+-    @Override public Iterator<Download> getCompletedDownloads(String userId) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public Iterator<Download> getCompletedDownloads(String userId)
++            throws UserProfileNotFoundException, NoCompletedDownloadsException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        if (user.numCompletedDownloads() == 0) {
++            throw new NoCompletedDownloadsException();
++        }
++        return user.completedDownloads();
+     }
+     @Override
+     public Iterator<Rating> getRatingsByExtension(String extensionId)
+@@ -80,17 +157,68 @@ public class BrowserImpl extends BrowserPR2Impl implements Browser {
+         }
+         return topRatedExtensions.values();
+     }
+-    @Override public Iterator<WebPage> getNextPages(String url) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public Iterator<WebPage> getNextPages(String url) throws WebPageNotFoundException, NoNextPagesException {
++        getWebPageOrThrow(url);
++        List<WebPage> result = neighbours(url, true);
++        if (result.isEmpty()) {
++            throw new NoNextPagesException();
++        }
++        return result.values();
+     }
+-    @Override public WebPage getMostFrequentNextPage(String url) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public WebPage getMostFrequentNextPage(String url) throws WebPageNotFoundException, NoNextPagesException {
++        getWebPageOrThrow(url);
++        String best = null;
++        int bestCount = 0;
++        Vertex<String> vertex = transitions.getVertex(url);
++        if (vertex != null) {
++            Iterator<Edge<Integer, String>> it = transitions.edgesWithSource(vertex);
++            while (it.hasNext()) {
++                DirectedEdge<Integer, String> edge = (DirectedEdge<Integer, String>) it.next();
++                String target = edge.getVertexDst().getValue();
++                int count = edge.getLabel();
++                if (count > bestCount || (count == bestCount && target.compareTo(best) < 0)) {
++                    best = target;
++                    bestCount = count;
++                }
++            }
++        }
++        if (best == null) {
++            throw new NoNextPagesException();
++        }
++        return webPageRepository.getWebPage(best);
+     }
+-    @Override public Iterator<WebPage> getSuggestedPages(String url) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public Iterator<WebPage> getSuggestedPages(String url)
++            throws WebPageNotFoundException, NoSuggestedPagesException {
++        WebPage source = getWebPageOrThrow(url);
++        List<WebPage> direct = neighbours(url, true);
++        List<WebPage> result = new LinkedList<>();
++        Iterator<WebPage> first = direct.values();
++        while (first.hasNext()) {
++            Iterator<WebPage> second = neighbours(first.next().getUrl(), true).values();
++            while (second.hasNext()) {
++                WebPage page = second.next();
++                if (page != source && !contains(direct, page) && !contains(result, page)) {
++                    result.insertEnd(page);
++                }
++            }
++        }
++        if (result.isEmpty()) {
++            throw new NoSuggestedPagesException();
++        }
++        return result.values();
+     }
+-    @Override public Iterator<WebPage> getPreviousPages(String url) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public Iterator<WebPage> getPreviousPages(String url)
++            throws WebPageNotFoundException, NoPreviousPagesException {
++        getWebPageOrThrow(url);
++        List<WebPage> result = neighbours(url, false);
++        if (result.isEmpty()) {
++            throw new NoPreviousPagesException();
++        }
++        return result.values();
+     }
+     @Override public BrowserHelper getHelper() {
+         return new BrowserHelperImpl(this);
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/AbstractRepository.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/AbstractRepository.java
+deleted file mode 100644
+index c5064c3..0000000
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/AbstractRepository.java
++++ /dev/null
+@@ -1,49 +0,0 @@
+-package uoc.ds.pr.repository.linear;
+-
+-import uoc.ds.pr.util.DSList;
+-
+-import java.util.function.Function;
+-import java.util.function.Supplier;
+-import java.util.function.BiConsumer;
+-
+-public abstract class AbstractRepository<T> {
+-
+-    protected final DSList<T> data;
+-
+-    public AbstractRepository(DSList<T> storage) {
+-        this.data = storage;
+-    }
+-
+-    protected T addElement(String id,
+-                              Function<String, T> creator,
+-                              BiConsumer<T, String[]> updater,
+-                              String... data) {
+-        T element = this.data.get(id);
+-        if (element == null) {
+-            element = creator.apply(id);
+-            this.data.put(id, element);
+-        } else {
+-            updater.accept(element, data);
+-        }
+-
+-        return element;
+-    }
+-
+-    protected T getElement(String id) {
+-        return data.get(id);
+-    }
+-
+-    protected void removeElement(String id) {
+-        data.remove(id);
+-    }
+-
+-    protected <E extends Exception> T getElementOrThrow(String id, Supplier<E> exceptionSupplier) throws E {
+-        T element = data.get(id);
+-        if (element == null) throw exceptionSupplier.get();
+-        return element;
+-    }
+-
+-    protected int numElements() {
+-        return data.size();
+-    }
+-}
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/UserProfileRepository.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/UserProfileRepository.java
+index fc5afb9..cc9167c 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/UserProfileRepository.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/UserProfileRepository.java
+@@ -1,34 +1,36 @@
+ package uoc.ds.pr.repository.linear;
+ 
++import edu.uoc.ds.adt.nonlinear.HashTable;
+ import uoc.ds.pr.exceptions.UserProfileNotFoundException;
+ import uoc.ds.pr.model.UserProfile;
+-import uoc.ds.pr.util.DSListArray;
+ 
+-
+-public class UserProfileRepository extends AbstractRepository<UserProfile> {
++/** User profiles in a hash table keyed by identifier (PEC2 design). */
++public class UserProfileRepository {
+ 
+     public static final int MAX_USERS_ACCOUNTS = 10_000;
+ 
+-    public UserProfileRepository() {
+-        super(new DSListArray<>(MAX_USERS_ACCOUNTS));
+-    }
++    private final HashTable<String, UserProfile> users = new HashTable<>(MAX_USERS_ACCOUNTS);
+ 
+-    public UserProfile addOrUpdateUserAccount(String userId, String name, String user, String pass) {
+-        return addElement(userId,
+-                key -> new UserProfile(key, name, user, pass),
+-                (userAccount, data) -> ((UserProfile) userAccount).update(name, user, pass)
+-        );
++    public void addOrUpdateUserAccount(String userId, String name, String user, String pass) {
++        UserProfile profile = users.get(userId);
++        if (profile == null) {
++            users.put(userId, new UserProfile(userId, name, user, pass));
++        } else {
++            profile.update(name, user, pass);
++        }
+     }
+ 
+     public UserProfile getUserAccount(String userId) {
+-        return getElement(userId);
++        return users.get(userId);
+     }
+ 
+     public UserProfile getUserOrThrow(String userId) throws UserProfileNotFoundException {
+-        return getElementOrThrow(userId, UserProfileNotFoundException::new);
++        UserProfile profile = users.get(userId);
++        if (profile == null) throw new UserProfileNotFoundException();
++        return profile;
+     }
+ 
+     public int numUserAccounts() {
+-        return numElements();
++        return users.size();
+     }
+ }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/WebPageRepository.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/WebPageRepository.java
+index 1d5900a..f3e2367 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/WebPageRepository.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/repository/linear/WebPageRepository.java
+@@ -1,34 +1,22 @@
+ package uoc.ds.pr.repository.linear;
+ 
+-import edu.uoc.ds.adt.sequential.Set;
+-import edu.uoc.ds.adt.sequential.SetLinkedListImpl;
+-import edu.uoc.ds.traversal.Iterator;
++import edu.uoc.ds.adt.nonlinear.DictionaryAVLImpl;
+ import uoc.ds.pr.model.WebPage;
+ 
++/** Web pages in an AVL ordered by URL (PEC2 design). */
+ public class WebPageRepository {
+-    Set<WebPage> webPageSet = null;
+-
+-    public WebPageRepository() {
+-        this.webPageSet = new SetLinkedListImpl<>();
+-    }
+ 
++    private final DictionaryAVLImpl<String, WebPage> webPages = new DictionaryAVLImpl<>();
+ 
+-    public  WebPage getWebPage(String url) {
+-        Iterator<WebPage> it = this.webPageSet.values();
+-        while (it.hasNext()) {
+-            WebPage webPage = it.next();
+-            if (webPage.getUrl().equals(url)) {
+-                return webPage;
+-            }
+-        }
+-        return null;
++    public WebPage getWebPage(String url) {
++        return webPages.get(url);
+     }
+ 
+     public void add(WebPage webPage) {
+-        this.webPageSet.add(webPage);
++        webPages.put(webPage.getUrl(), webPage);
+     }
+ 
+     public int numWebPages() {
+-        return webPageSet.size();
++        return webPages.size();
+     }
+ }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSLinkedList.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSLinkedList.java
+deleted file mode 100644
+index b6bf649..0000000
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSLinkedList.java
++++ /dev/null
+@@ -1,76 +0,0 @@
+-package uoc.ds.pr.util;
+-
+-
+-import edu.uoc.ds.adt.helpers.KeyValue;
+-import edu.uoc.ds.adt.helpers.Position;
+-import edu.uoc.ds.adt.sequential.LinkedList;
+-import edu.uoc.ds.exceptions.InvalidPositionException;
+-import edu.uoc.ds.traversal.Iterator;
+-import edu.uoc.ds.traversal.Traversal;
+-
+-public class DSLinkedList<E>  implements DSList<E> {
+-
+-    private LinkedList<KeyValue<String, E>> data;
+-
+-
+-    public DSLinkedList() {
+-        data = new LinkedList<>();
+-    }
+-
+-    public void put(String id, E element) {
+-        KeyValue<String, E>  keyValue = new KeyValue<>(id, element);
+-        data.insertEnd(keyValue);
+-    }
+-
+-    public E get(String id) {
+-        Iterator<KeyValue<String, E>> it = data.values();
+-        boolean found = false;
+-        KeyValue<String, E> keyValue = null;
+-
+-        while (it.hasNext() && !found) {
+-            keyValue = it.next();
+-            found =  (keyValue.getKey().equals(id));
+-        }
+-        return (found? keyValue.getValue() :  null);
+-    }
+-
+-    @Override
+-    public void remove(String id) {
+-        Traversal<KeyValue<String, E>> traversal = data.positions();
+-        Position position = null;
+-        boolean found = false;
+-
+-        while (traversal.hasNext() && !found) {
+-            position = traversal.next();
+-            KeyValue<String, E> keyValue = (KeyValue<String, E>) position.getElem();
+-            found = keyValue.getKey().equals(id);
+-        }
+-        if (found) {
+-            data.delete(position);
+-        }
+-    }
+-
+-    @Override
+-    public int size() {
+-        return data.size();
+-    }
+-
+-    @Override
+-    public Iterator<E> values() {
+-        final Iterator<KeyValue<String, E>> it = data.values();
+-
+-        return new Iterator<E>() {
+-
+-            @Override
+-            public boolean hasNext() {
+-                return it.hasNext();
+-            }
+-
+-            @Override
+-            public E next() throws InvalidPositionException {
+-                return it.next().getValue();
+-            }
+-        };
+-    }
+-
+-}
+\ No newline at end of file
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSList.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSList.java
+deleted file mode 100644
+index e857c67..0000000
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSList.java
++++ /dev/null
+@@ -1,11 +0,0 @@
+-package uoc.ds.pr.util;
+-
+-import edu.uoc.ds.traversal.Iterator;
+-
+-public interface DSList<E> {
+-    void put(String id, E element);
+-    E get(String id);
+-    void remove(String id);
+-    int size();
+-    Iterator<E> values();
+-}
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSListArray.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSListArray.java
+deleted file mode 100644
+index ef61939..0000000
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/DSListArray.java
++++ /dev/null
+@@ -1,78 +0,0 @@
+-package uoc.ds.pr.util;
+-
+-import edu.uoc.ds.adt.helpers.KeyValue;
+-import edu.uoc.ds.exceptions.InvalidPositionException;
+-import edu.uoc.ds.traversal.Iterator;
+-import edu.uoc.ds.traversal.IteratorArrayImpl;
+-
+-public class DSListArray<E> implements DSList<E> {
+-
+-    KeyValue<String, E>[] theArray;
+-    int num;
+-
+-    public DSListArray(int len) {
+-        theArray = new KeyValue[len];
+-    }
+-
+-    public E get(String id)  {
+-
+-        for (KeyValue<String, E> kv : theArray) {
+-            if (kv == null) {
+-                return null;
+-            } else if (kv.getKey().equals(id)){
+-                return kv.getValue();
+-            }
+-        }
+-        return null;
+-    }
+-
+-    public void put(String id, E elem) {
+-        theArray[num++] = new KeyValue<>(id, elem);
+-    }
+-
+-    public void update(String id, E elem) {
+-        for (KeyValue<String, E> kv : theArray) {
+-            if (kv!=null && kv.getKey().equals(id)){
+-                kv.setValue(elem);
+-            }
+-        }
+-    }
+-
+-    @Override
+-    public void remove(String id) {
+-        boolean found = false;
+-        int i =0;
+-        while (i < num && !found) {
+-            found = theArray[i].getKey().equals(id);
+-            i++;
+-        }
+-
+-        if (found) {
+-            for (int j = i; j < num - 1; j++) {
+-                theArray[j] = theArray[j + 1];
+-            }
+-            theArray[num - 1] = null;
+-            num--;
+-        }
+-    }
+-
+-    public Iterator<E> values() {
+-        final Iterator<KeyValue<String, E>> it = new IteratorArrayImpl<>(theArray, num,0);
+-
+-        return new Iterator<E>() {
+-
+-            @Override
+-            public boolean hasNext() {
+-                return it.hasNext();
+-            }
+-
+-            @Override
+-            public E next() throws InvalidPositionException {
+-                return it.next().getValue();
+-            }
+-        };
+-    }
+-    public int size() {
+-        return num;
+-    }
+-}

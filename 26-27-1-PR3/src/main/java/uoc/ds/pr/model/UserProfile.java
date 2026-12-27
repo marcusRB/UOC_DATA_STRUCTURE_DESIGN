@@ -5,6 +5,8 @@ import edu.uoc.ds.traversal.Iterator;
 import edu.uoc.ds.traversal.Traversal;
 import edu.uoc.ds.adt.helpers.Position;
 import uoc.ds.pr.pr2.NavigationHistory;
+import edu.uoc.ds.adt.nonlinear.DictionaryAVLImpl;
+import edu.uoc.ds.adt.nonlinear.PriorityQueue;
 import uoc.ds.pr.util.OrderedLinkedList;
 import uoc.ds.pr.util.BookmarkTree;
 
@@ -19,14 +21,14 @@ public class UserProfile {
     private String pass;
 
     private List<HistoryWebPage> history;
-    private Set<WebPage> webPages;
+    private final DictionaryAVLImpl<String, VisitedPage> visitedPages = new DictionaryAVLImpl<>();
     private final BookmarkTree bookmarks = new BookmarkTree();
     private List<Extension> extensions;
 
     private ConfigurationOption[] configurations;
     private int numConfigurations;
 
-    private WebPage mostVisitedWeb;
+    private VisitedPage mostVisited;
     private NavigationHistory navigationHistory;
 
 
@@ -37,9 +39,7 @@ public class UserProfile {
         this.pass = pass;
 
         this.history = new OrderedLinkedList<>(); ///LinkedList<>();
-        this.webPages = new SetLinkedListImpl<>();
         this.extensions = new LinkedList<>();
-        this.mostVisitedWeb = null;
         this.configurations = new ConfigurationOption[MAX_CONFIGURATIONS];
         this.numConfigurations = 0;
         this.navigationHistory = new NavigationHistory();
@@ -144,7 +144,12 @@ public class UserProfile {
     }
 
     public WebPage getMostVisitedWeb() {
-        return (this.mostVisitedWeb != null) ? this.mostVisitedWeb : null;
+        return (mostVisited != null) ? mostVisited.getWebPage() : null;
+    }
+
+    public int getVisits(String url) {
+        VisitedPage visited = visitedPages.get(url);
+        return (visited != null) ? visited.getVisits() : 0;
     }
 
     public String getUserId() {
@@ -226,41 +231,39 @@ public class UserProfile {
         return  l.peekLast();
     }
 
-    public WebPage addVisitToHistory(String url, LocalDateTime dateTime) {
-        return addVisitToHistory(url, dateTime, null);
-    }
+    public void addVisitToHistory(WebPage webPage, LocalDateTime dateTime) {
+        history.insertEnd(new HistoryWebPage(webPage.getUrl(), dateTime));
 
-
-        public WebPage addVisitToHistory(String url, LocalDateTime dateTime, WebPage webPage) {
-        HistoryWebPage historyWebPage = new HistoryWebPage(url, dateTime);
-       // WebPage webPage = getWebPage(url);
-        if (webPage == null) {
-            webPage = new WebPage(url);
-            webPages.add(webPage);
+        VisitedPage visited = visitedPages.get(webPage.getUrl());
+        if (visited == null) {
+            visited = new VisitedPage(webPage);
+            visitedPages.put(webPage.getUrl(), visited);
         }
-
-        this.history.insertEnd(historyWebPage);
+        visited.incVisits();
         webPage.incVisits();
 
-
-        if (this.mostVisitedWeb == null || webPage.getVisits() > mostVisitedWeb.getVisits()) {
-            this.mostVisitedWeb = webPage;
+        if (mostVisited == null || visited.getVisits() > mostVisited.getVisits()) {
+            mostVisited = visited;
         }
-
-        return webPage;
     }
 
-    public WebPage getWebPage(String url) {
-        Iterator<WebPage> it = webPages.values();
-        while (it.hasNext()) {
-            WebPage webPage = it.next();
-            if (webPage.getUrl().equals(url)) {
-                return webPage;
-            }
-        }
-        return null;
+    // --- downloads
+    private static final int MAX_PENDING_DOWNLOADS = 100;
+    private final PriorityQueue<Download> pendingDownloads =
+            new PriorityQueue<>(MAX_PENDING_DOWNLOADS, Download::compareTo);
+    private final List<Download> completedDownloads = new LinkedList<>();
+
+    public void addDownload(Download download) { pendingDownloads.add(download); }
+
+    public Download processNextDownload() {
+        Download download = pendingDownloads.poll();
+        completedDownloads.insertEnd(download);
+        return download;
     }
 
+    public int numPendingDownloads() { return pendingDownloads.size(); }
+    public int numCompletedDownloads() { return completedDownloads.size(); }
+    public Iterator<Download> completedDownloads() { return completedDownloads.values(); }
 
     public WebPage getCurrentPage() {
         return getNavigationHistory().getCurrentPage();

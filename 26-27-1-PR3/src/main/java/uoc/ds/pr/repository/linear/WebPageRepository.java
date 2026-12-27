@@ -1,34 +1,22 @@
 package uoc.ds.pr.repository.linear;
 
-import edu.uoc.ds.adt.sequential.Set;
-import edu.uoc.ds.adt.sequential.SetLinkedListImpl;
-import edu.uoc.ds.traversal.Iterator;
+import edu.uoc.ds.adt.nonlinear.DictionaryAVLImpl;
 import uoc.ds.pr.model.WebPage;
 
+/** Web pages in an AVL ordered by URL (PEC2 design). */
 public class WebPageRepository {
-    Set<WebPage> webPageSet = null;
 
-    public WebPageRepository() {
-        this.webPageSet = new SetLinkedListImpl<>();
-    }
+    private final DictionaryAVLImpl<String, WebPage> webPages = new DictionaryAVLImpl<>();
 
-
-    public  WebPage getWebPage(String url) {
-        Iterator<WebPage> it = this.webPageSet.values();
-        while (it.hasNext()) {
-            WebPage webPage = it.next();
-            if (webPage.getUrl().equals(url)) {
-                return webPage;
-            }
-        }
-        return null;
+    public WebPage getWebPage(String url) {
+        return webPages.get(url);
     }
 
     public void add(WebPage webPage) {
-        this.webPageSet.add(webPage);
+        webPages.put(webPage.getUrl(), webPage);
     }
 
     public int numWebPages() {
-        return webPageSet.size();
+        return webPages.size();
     }
 }

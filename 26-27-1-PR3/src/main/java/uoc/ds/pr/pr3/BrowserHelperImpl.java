@@ -32,8 +32,14 @@ public class BrowserHelperImpl extends uoc.ds.pr.pr2.BrowserHelperImpl implement
     }
 
     @Override
-    public int numPendingDownloads(String userId) { throw new UnsupportedOperationException("TODO"); }
+    public int numPendingDownloads(String userId) {
+        UserProfile u = browser.findUser(userId);
+        return (u != null ? u.numPendingDownloads() : 0);
+    }
 
     @Override
-    public int numCompletedDownloads(String userId) { throw new UnsupportedOperationException("TODO"); }
+    public int numCompletedDownloads(String userId) {
+        UserProfile u = browser.findUser(userId);
+        return (u != null ? u.numCompletedDownloads() : 0);
+    }
 }
