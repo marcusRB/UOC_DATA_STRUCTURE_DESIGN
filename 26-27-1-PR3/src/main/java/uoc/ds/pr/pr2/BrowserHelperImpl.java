@@ -63,7 +63,7 @@ public class BrowserHelperImpl implements BrowserHelper {
     @Override
     public int numRatingsByExtension(String extensionId) {
         Extension e = browser.extensionRepository.getExtension(extensionId);
-        return (e != null ? e.numComments() : 0);
+        return (e != null ? e.getNumRatings() : 0);
     }
 
     @Override

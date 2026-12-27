@@ -26,7 +26,10 @@ public class BrowserHelperImpl extends uoc.ds.pr.pr2.BrowserHelperImpl implement
     }
 
     @Override
-    public boolean folderExists(String userId, String path) { throw new UnsupportedOperationException("TODO"); }
+    public boolean folderExists(String userId, String path) {
+        UserProfile u = browser.findUser(userId);
+        return u != null && u.getBookmarkTree().exists(path);
+    }
 
     @Override
     public int numPendingDownloads(String userId) { throw new UnsupportedOperationException("TODO"); }

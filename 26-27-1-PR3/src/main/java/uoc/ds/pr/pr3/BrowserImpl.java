@@ -9,10 +9,12 @@ import java.time.LocalDateTime;
 
 public class BrowserImpl extends BrowserPR2Impl implements Browser {
 
-    @Override public void addCertifiedExtension(String id, String name, String dev,
-                                                String pkg, String ver) {
-        throw new UnsupportedOperationException("TODO");
+    @Override
+    public void addCertifiedExtension(String extensionId, String name, String developer,
+                                      String packagePath, String version) {
+        extensionRepository.addOrUpdateExtension(extensionId, name, developer, packagePath, version);
     }
+
     @Override
     public void openTab(String userId, String tabId)
             throws UserProfileNotFoundException, TabAlreadyExistsException {
@@ -31,12 +33,23 @@ public class BrowserImpl extends BrowserPR2Impl implements Browser {
         user.removeTab(tabId);
     }
 
-    @Override public void addBookmarkFolder(String userId, String parentPath, String name) {
-        throw new UnsupportedOperationException("TODO");
+    @Override
+    public void addBookmarkFolder(String userId, String parentPath, String name)
+            throws UserProfileNotFoundException, FolderNotFoundException {
+        // Missing parent folders are created: folders.csv relies on it
+        userAccountRepository.getUserOrThrow(userId).getBookmarkTree().createdFolder(parentPath, name);
     }
-    @Override public Iterator<Bookmark> getBookmarksByFolder(String userId, String folderPath) {
-        throw new UnsupportedOperationException("TODO");
+
+    @Override
+    public Iterator<Bookmark> getBookmarksByFolder(String userId, String folderPath)
+            throws UserProfileNotFoundException, FolderNotFoundException, BookmarkNotFoundException {
+        UserProfile user = userAccountRepository.getUserOrThrow(userId);
+        if (!user.getBookmarkTree().exists(folderPath)) {
+            throw new FolderNotFoundException();
+        }
+        return user.getBookmarkTree().getBookmarks(folderPath);
     }
+
     @Override public int getVisitsByUserAndPage(String userId, String url) {
         throw new UnsupportedOperationException("TODO");
     }
@@ -51,11 +64,21 @@ public class BrowserImpl extends BrowserPR2Impl implements Browser {
     @Override public Iterator<Download> getCompletedDownloads(String userId) {
         throw new UnsupportedOperationException("TODO");
     }
-    @Override public Iterator<Rating> getRatingsByExtension(String extensionId) {
-        throw new UnsupportedOperationException("TODO");
+    @Override
+    public Iterator<Rating> getRatingsByExtension(String extensionId)
+            throws ExtensionNotFoundException, NoRatingsException {
+        Extension extension = extensionRepository.getExtensionOrThrow(extensionId);
+        if (extension.getNumRatings() == 0) {
+            throw new NoRatingsException();
+        }
+        return extension.getRatings();
     }
-    @Override public Iterator<Extension> getTop10MostRatedExtensions() {
-        throw new UnsupportedOperationException("TODO");
+    @Override
+    public Iterator<Extension> getTop10MostRatedExtensions() throws NoRatingsException {
+        if (topRatedExtensions.isEmpty()) {
+            throw new NoRatingsException();
+        }
+        return topRatedExtensions.values();
     }
     @Override public Iterator<WebPage> getNextPages(String url) {
         throw new UnsupportedOperationException("TODO");
@@ -73,8 +96,17 @@ public class BrowserImpl extends BrowserPR2Impl implements Browser {
         return new BrowserHelperImpl(this);
     }
 
-    @Override public void addWebPage(String url, String title, String domain) throws DNSResolverException {
-        throw new UnsupportedOperationException("TODO");
+    @Override
+    public void addWebPage(String url, String title, String domain) throws DNSResolverException {
+        if (dnsResolver.getDNSEntry(domain) == null) {
+            throw new DNSResolverException();
+        }
+        WebPage page = webPageRepository.getWebPage(url);
+        if (page == null) {
+            page = new WebPage(url);
+            webPageRepository.add(page);
+        }
+        page.update(title, domain);
     }
 
     /** Lets the helper (same package) read a profile without touching protected fields. */

@@ -6,6 +6,7 @@ import edu.uoc.ds.traversal.Traversal;
 import edu.uoc.ds.adt.helpers.Position;
 import uoc.ds.pr.pr2.NavigationHistory;
 import uoc.ds.pr.util.OrderedLinkedList;
+import uoc.ds.pr.util.BookmarkTree;
 
 import java.time.LocalDateTime;
 
@@ -19,7 +20,7 @@ public class UserProfile {
 
     private List<HistoryWebPage> history;
     private Set<WebPage> webPages;
-    private List<Bookmark> bookmarks;
+    private final BookmarkTree bookmarks = new BookmarkTree();
     private List<Extension> extensions;
 
     private ConfigurationOption[] configurations;
@@ -37,7 +38,6 @@ public class UserProfile {
 
         this.history = new OrderedLinkedList<>(); ///LinkedList<>();
         this.webPages = new SetLinkedListImpl<>();
-        this.bookmarks = new LinkedList<>();
         this.extensions = new LinkedList<>();
         this.mostVisitedWeb = null;
         this.configurations = new ConfigurationOption[MAX_CONFIGURATIONS];
@@ -74,8 +74,21 @@ public class UserProfile {
     public Iterator<Tab> tabs() { return tabs.values(); }
 
     // --- PR3 folders
-    public Folder getRootFolder() { throw new UnsupportedOperationException("TODO"); }
-    public boolean hasEmptyRootFolder() { throw new UnsupportedOperationException("TODO"); }
+    public Folder getRootFolder() { return bookmarks.getRootFolder(); }
+    public boolean hasEmptyRootFolder() { return bookmarks.size() == 1; }
+
+    // Extensions this user has rated, to reject a second rating
+    private final List<String> ratedExtensions = new LinkedList<>();
+
+    public boolean hasRated(String extensionId) {
+        Iterator<String> it = ratedExtensions.values();
+        while (it.hasNext()) {
+            if (it.next().equals(extensionId)) return true;
+        }
+        return false;
+    }
+
+    public void addRatedExtension(String extensionId) { ratedExtensions.insertEnd(extensionId); }
 
     public void update(String name, String user, String pass) {
         this.name = name;
@@ -103,17 +116,15 @@ public class UserProfile {
 
 
     public void addBookmark(String title, String url, String path) {
-        Bookmark bookmark = getBookmark(url);
-        if (bookmark != null) {
-            bookmark.update(title, path);
-        }
-        else {
-            addBookmark(new Bookmark(title, url, path));
-        }
+        addBookmark(new Bookmark(title, url, path));
     }
 
     public void addBookmark(Bookmark bookmark) {
-        this.bookmarks.insertEnd(bookmark);
+        this.bookmarks.newBookMark(bookmark);
+    }
+
+    public BookmarkTree getBookmarkTree() {
+        return bookmarks;
     }
 
     public ConfigurationOption[] getConfigurations() {
@@ -129,7 +140,7 @@ public class UserProfile {
     }
 
     public Iterator<Bookmark> getBookmarks() {
-        return this.bookmarks.values();
+        return this.bookmarks.getAllBookmarks();
     }
 
     public WebPage getMostVisitedWeb() {
@@ -169,18 +180,11 @@ public class UserProfile {
     }
 
     public int numBookmarks() {
-        return this.bookmarks.size();
+        return this.bookmarks.numBookmarks();
     }
 
     public Bookmark getBookmark(String url) {
-        Iterator<Bookmark> it = getBookmarks();
-        while (it.hasNext()) {
-            Bookmark bookmark = it.next();
-            if (bookmark.getUrl().equals(url)) {
-                return bookmark;
-            }
-        }
-        return null;
+        return bookmarks.getBookmarkByUrl(url);
     }
 
     public boolean hasBookmark(String url) {

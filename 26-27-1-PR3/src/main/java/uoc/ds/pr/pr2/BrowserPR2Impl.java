@@ -4,6 +4,7 @@ import uoc.ds.pr.exceptions.*;
 import uoc.ds.pr.model.*;
 import uoc.ds.pr.repository.linear.*;
 import uoc.ds.pr.util.DNSResolver;
+import uoc.ds.pr.util.OrderedVector;
 
 import java.time.LocalDateTime;
 
@@ -11,6 +12,7 @@ public class BrowserPR2Impl implements Browser {
 
     protected UserProfileRepository userAccountRepository;
     protected ExtensionRepository extensionRepository;
+    protected OrderedVector<Extension> topRatedExtensions;
     protected WebPageRepository webPageRepository;
     protected WebPage mostVisitedWeb;
     protected DNSResolver dnsResolver;
@@ -18,6 +20,11 @@ public class BrowserPR2Impl implements Browser {
     public BrowserPR2Impl() {
         this.userAccountRepository = new UserProfileRepository();
         this.extensionRepository = new ExtensionRepository();
+        // More ratings first; on a tie, the smaller identifier
+        this.topRatedExtensions = new OrderedVector<>(MAX_TOP_RATED_EXTENSIONS, (a, b) -> {
+            int byRatings = Integer.compare(a.getNumRatings(), b.getNumRatings());
+            return byRatings != 0 ? byRatings : b.getExtensionId().compareTo(a.getExtensionId());
+        });
         this.mostVisitedWeb = null;
         this.webPageRepository = new WebPageRepository();
         this.dnsResolver = new DNSResolver();
@@ -32,7 +39,9 @@ public class BrowserPR2Impl implements Browser {
     public void addBookmark(String userId, String title, String url, String path)
             throws UserProfileNotFoundException, FolderNotFoundException {
         UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
-        // TODO: throw FolderNotFoundException if the path does not exist
+        if (!userAccount.getBookmarkTree().exists(path)) {
+            throw new FolderNotFoundException();
+        }
         userAccount.addBookmark(title, url, path);
     }
 
@@ -45,13 +54,26 @@ public class BrowserPR2Impl implements Browser {
     @Override
     public void installExtension(String userId, String extensionId) throws UserProfileNotFoundException,
             ExtensionNotFoundException, ExtensionAlreadyInstalledException {
-        throw new UnsupportedOperationException("TODO");
+        UserProfile user = userAccountRepository.getUserOrThrow(userId);
+        Extension extension = extensionRepository.getExtensionOrThrow(extensionId);
+        if (user.hasExtension(extensionId)) {
+            throw new ExtensionAlreadyInstalledException();
+        }
+        user.addExtension(extension);
     }
 
     @Override
     public void rateExtension(String userId, String extensionId, Score score, String comment, LocalDateTime date)
             throws ExtensionNotFoundException, UserProfileNotFoundException, DuplicateRatingException {
-        throw new UnsupportedOperationException("TODO");
+        // The tests expect this order, and let users rate extensions they have not installed
+        Extension extension = extensionRepository.getExtensionOrThrow(extensionId);
+        UserProfile user = userAccountRepository.getUserOrThrow(userId);
+        if (user.hasRated(extensionId)) {
+            throw new DuplicateRatingException();
+        }
+        extension.addRating(new Rating(user, score, comment, date));
+        user.addRatedExtension(extensionId);
+        topRatedExtensions.update(extension);
     }
 
     @Override

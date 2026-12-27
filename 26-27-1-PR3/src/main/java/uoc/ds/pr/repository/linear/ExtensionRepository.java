@@ -1,31 +1,35 @@
 package uoc.ds.pr.repository.linear;
 
+import edu.uoc.ds.adt.nonlinear.DictionaryAVLImpl;
 import uoc.ds.pr.exceptions.ExtensionNotFoundException;
 import uoc.ds.pr.model.Extension;
-import uoc.ds.pr.util.DSLinkedList;
 
-public class ExtensionRepository extends AbstractRepository<Extension> {
+/** Certified extensions in an AVL ordered by identifier (PEC2 design). */
+public class ExtensionRepository {
 
-    public ExtensionRepository() {
-        super(new DSLinkedList<>());
-    }
+    private final DictionaryAVLImpl<String, Extension> extensions = new DictionaryAVLImpl<>();
 
-    public Extension addOrUpdateExtension(String extensionId, String name, String packagePath, String version) {
-        return addElement(extensionId,
-                key -> new Extension(key, name, packagePath, version),
-                (extension, data) -> extension.update(name, packagePath, version)
-        );
+    public void addOrUpdateExtension(String extensionId, String name, String developer,
+                                     String packagePath, String version) {
+        Extension extension = extensions.get(extensionId);
+        if (extension == null) {
+            extensions.put(extensionId, new Extension(extensionId, name, developer, packagePath, version));
+        } else {
+            extension.update(name, developer, packagePath, version);
+        }
     }
 
     public Extension getExtension(String extensionId) {
-        return getElement(extensionId);
+        return extensions.get(extensionId);
     }
 
     public Extension getExtensionOrThrow(String extensionId) throws ExtensionNotFoundException {
-        return getElementOrThrow(extensionId, ExtensionNotFoundException::new);
+        Extension extension = extensions.get(extensionId);
+        if (extension == null) throw new ExtensionNotFoundException();
+        return extension;
     }
 
     public int numExtensions() {
-        return numElements();
+        return extensions.size();
     }
 }

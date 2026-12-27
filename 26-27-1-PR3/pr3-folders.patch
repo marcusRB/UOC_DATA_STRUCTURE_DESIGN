@@ -1,0 +1,329 @@
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
+index 8ba14a3..b5c4842 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/model/UserProfile.java
+@@ -6,6 +6,7 @@ import edu.uoc.ds.traversal.Traversal;
+ import edu.uoc.ds.adt.helpers.Position;
+ import uoc.ds.pr.pr2.NavigationHistory;
+ import uoc.ds.pr.util.OrderedLinkedList;
++import uoc.ds.pr.util.BookmarkTree;
+ 
+ import java.time.LocalDateTime;
+ 
+@@ -19,7 +20,7 @@ public class UserProfile {
+ 
+     private List<HistoryWebPage> history;
+     private Set<WebPage> webPages;
+-    private List<Bookmark> bookmarks;
++    private final BookmarkTree bookmarks = new BookmarkTree();
+     private List<Extension> extensions;
+ 
+     private ConfigurationOption[] configurations;
+@@ -37,7 +38,6 @@ public class UserProfile {
+ 
+         this.history = new OrderedLinkedList<>(); ///LinkedList<>();
+         this.webPages = new SetLinkedListImpl<>();
+-        this.bookmarks = new LinkedList<>();
+         this.extensions = new LinkedList<>();
+         this.mostVisitedWeb = null;
+         this.configurations = new ConfigurationOption[MAX_CONFIGURATIONS];
+@@ -74,8 +74,8 @@ public class UserProfile {
+     public Iterator<Tab> tabs() { return tabs.values(); }
+ 
+     // --- PR3 folders
+-    public Folder getRootFolder() { throw new UnsupportedOperationException("TODO"); }
+-    public boolean hasEmptyRootFolder() { throw new UnsupportedOperationException("TODO"); }
++    public Folder getRootFolder() { return bookmarks.getRootFolder(); }
++    public boolean hasEmptyRootFolder() { return bookmarks.size() == 1; }
+ 
+     public void update(String name, String user, String pass) {
+         this.name = name;
+@@ -103,17 +103,15 @@ public class UserProfile {
+ 
+ 
+     public void addBookmark(String title, String url, String path) {
+-        Bookmark bookmark = getBookmark(url);
+-        if (bookmark != null) {
+-            bookmark.update(title, path);
+-        }
+-        else {
+-            addBookmark(new Bookmark(title, url, path));
+-        }
++        addBookmark(new Bookmark(title, url, path));
+     }
+ 
+     public void addBookmark(Bookmark bookmark) {
+-        this.bookmarks.insertEnd(bookmark);
++        this.bookmarks.newBookMark(bookmark);
++    }
++
++    public BookmarkTree getBookmarkTree() {
++        return bookmarks;
+     }
+ 
+     public ConfigurationOption[] getConfigurations() {
+@@ -129,7 +127,7 @@ public class UserProfile {
+     }
+ 
+     public Iterator<Bookmark> getBookmarks() {
+-        return this.bookmarks.values();
++        return this.bookmarks.getAllBookmarks();
+     }
+ 
+     public WebPage getMostVisitedWeb() {
+@@ -169,18 +167,11 @@ public class UserProfile {
+     }
+ 
+     public int numBookmarks() {
+-        return this.bookmarks.size();
++        return this.bookmarks.numBookmarks();
+     }
+ 
+     public Bookmark getBookmark(String url) {
+-        Iterator<Bookmark> it = getBookmarks();
+-        while (it.hasNext()) {
+-            Bookmark bookmark = it.next();
+-            if (bookmark.getUrl().equals(url)) {
+-                return bookmark;
+-            }
+-        }
+-        return null;
++        return bookmarks.getBookmarkByUrl(url);
+     }
+ 
+     public boolean hasBookmark(String url) {
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
+index a41aff6..acc9777 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr2/BrowserPR2Impl.java
+@@ -32,7 +32,9 @@ public class BrowserPR2Impl implements Browser {
+     public void addBookmark(String userId, String title, String url, String path)
+             throws UserProfileNotFoundException, FolderNotFoundException {
+         UserProfile userAccount = userAccountRepository.getUserOrThrow(userId);
+-        // TODO: throw FolderNotFoundException if the path does not exist
++        if (!userAccount.getBookmarkTree().exists(path)) {
++            throw new FolderNotFoundException();
++        }
+         userAccount.addBookmark(title, url, path);
+     }
+ 
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
+index 3b55410..df5993d 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserHelperImpl.java
+@@ -26,7 +26,10 @@ public class BrowserHelperImpl extends uoc.ds.pr.pr2.BrowserHelperImpl implement
+     }
+ 
+     @Override
+-    public boolean folderExists(String userId, String path) { throw new UnsupportedOperationException("TODO"); }
++    public boolean folderExists(String userId, String path) {
++        UserProfile u = browser.findUser(userId);
++        return u != null && u.getBookmarkTree().exists(path);
++    }
+ 
+     @Override
+     public int numPendingDownloads(String userId) { throw new UnsupportedOperationException("TODO"); }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
+index 2b8da0c..5419d1d 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/pr3/BrowserImpl.java
+@@ -31,12 +31,23 @@ public class BrowserImpl extends BrowserPR2Impl implements Browser {
+         user.removeTab(tabId);
+     }
+ 
+-    @Override public void addBookmarkFolder(String userId, String parentPath, String name) {
+-        throw new UnsupportedOperationException("TODO");
++    @Override
++    public void addBookmarkFolder(String userId, String parentPath, String name)
++            throws UserProfileNotFoundException, FolderNotFoundException {
++        // Missing parent folders are created: folders.csv relies on it
++        userAccountRepository.getUserOrThrow(userId).getBookmarkTree().createdFolder(parentPath, name);
+     }
+-    @Override public Iterator<Bookmark> getBookmarksByFolder(String userId, String folderPath) {
+-        throw new UnsupportedOperationException("TODO");
++
++    @Override
++    public Iterator<Bookmark> getBookmarksByFolder(String userId, String folderPath)
++            throws UserProfileNotFoundException, FolderNotFoundException, BookmarkNotFoundException {
++        UserProfile user = userAccountRepository.getUserOrThrow(userId);
++        if (!user.getBookmarkTree().exists(folderPath)) {
++            throw new FolderNotFoundException();
++        }
++        return user.getBookmarkTree().getBookmarks(folderPath);
+     }
++
+     @Override public int getVisitsByUserAndPage(String userId, String url) {
+         throw new UnsupportedOperationException("TODO");
+     }
+diff --git a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/BookmarkTree.java b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/BookmarkTree.java
+index 188d141..88a6e26 100644
+--- a/26-27-1-PR3/src/main/java/uoc/ds/pr/util/BookmarkTree.java
++++ b/26-27-1-PR3/src/main/java/uoc/ds/pr/util/BookmarkTree.java
+@@ -1,19 +1,156 @@
+ package uoc.ds.pr.util;
+ 
++import edu.uoc.ds.adt.helpers.Position;
++import edu.uoc.ds.adt.nonlinear.GeneralTreeDelImpl;
++import edu.uoc.ds.adt.sequential.LinkedList;
++import edu.uoc.ds.adt.sequential.List;
+ import edu.uoc.ds.traversal.Iterator;
++import edu.uoc.ds.traversal.Traversal;
+ import uoc.ds.pr.exceptions.BookmarkNotFoundException;
+ import uoc.ds.pr.model.Bookmark;
++import uoc.ds.pr.model.Folder;
+ 
++/** Folders and bookmarks of one user in a general tree (PEC2 design). */
+ public class BookmarkTree {
+-    public BookmarkTree() { }
+-    public BookmarkTree(String rootName) { }
+-    public String getWorkDir() { throw new UnsupportedOperationException("TODO"); }
+-    public void createdFolder(String parentPath, String name) { throw new UnsupportedOperationException("TODO"); }
+-    public boolean exists(String path) { throw new UnsupportedOperationException("TODO"); }
+-    public void newBookMark(Bookmark bookmark) { throw new UnsupportedOperationException("TODO"); }
+-    public Bookmark getBookmark(String path, String name) { throw new UnsupportedOperationException("TODO"); }
+-    public Iterator<Bookmark> getBookmarks(String path) throws BookmarkNotFoundException { throw new UnsupportedOperationException("TODO"); }
+-    public Iterator<Bookmark> getAllBookmarks() { throw new UnsupportedOperationException("TODO"); }
+-    public int size() { throw new UnsupportedOperationException("TODO"); }
+-    public int numBookmarks() { throw new UnsupportedOperationException("TODO"); }
++
++    /** Each node holds a Folder or a Bookmark. Siblings keep creation order. */
++    private final GeneralTreeDelImpl<Object> tree = new GeneralTreeDelImpl<>();
++    private final Position<Object> root;
++
++    public BookmarkTree() { this("/"); }
++
++    public BookmarkTree(String rootName) {
++        root = tree.add(null, new Folder(rootName));
++    }
++
++    public Folder getRootFolder() { return (Folder) root.getElem(); }
++
++    public String getWorkDir() { return getRootFolder().getName(); }
++
++    public void createdFolder(String parentPath, String name) {
++        if (name == null || name.isEmpty() || name.contains("/")) return;
++        Position<Object> parent = createPath(parentPath);
++        if (childFolder(parent, name) == null) {
++            tree.add(parent, new Folder(name));
++        }
++    }
++
++    public boolean exists(String path) { return find(path) != null; }
++
++    /** Adds the bookmark to its folder. A bookmark with the same URL is replaced. */
++    public void newBookMark(Bookmark bookmark) {
++        remove(root, bookmark.getUrl());
++        tree.add(createPath(bookmark.getPath()), bookmark);
++    }
++
++    public Bookmark getBookmark(String path, String name) {
++        Position<Object> folder = find(path);
++        if (folder == null) return null;
++        Traversal<Object> it = tree.children(folder);
++        while (it.hasNext()) {
++            Object elem = it.next().getElem();
++            if (elem instanceof Bookmark && ((Bookmark) elem).getName().equals(name)) {
++                return (Bookmark) elem;
++            }
++        }
++        return null;
++    }
++
++    public Bookmark getBookmarkByUrl(String url) {
++        Iterator<Bookmark> it = getAllBookmarks();
++        while (it.hasNext()) {
++            Bookmark bookmark = it.next();
++            if (bookmark.getUrl().equals(url)) return bookmark;
++        }
++        return null;
++    }
++
++    /** Bookmarks of the folder and of all its subfolders. */
++    public Iterator<Bookmark> getBookmarks(String path) throws BookmarkNotFoundException {
++        Position<Object> folder = find(path);
++        if (folder == null) throw new BookmarkNotFoundException();
++        List<Bookmark> result = new LinkedList<>();
++        preorder(folder, result);
++        if (result.isEmpty()) throw new BookmarkNotFoundException();
++        return result.values();
++    }
++
++    public Iterator<Bookmark> getAllBookmarks() {
++        List<Bookmark> result = new LinkedList<>();
++        preorder(root, result);
++        return result.values();
++    }
++
++    /** Number of nodes: root, folders and bookmarks. */
++    public int size() { return tree.size(); }
++
++    public int numBookmarks() {
++        List<Bookmark> result = new LinkedList<>();
++        preorder(root, result);
++        return result.size();
++    }
++
++    /**
++     * Preorder that lists a folder's own bookmarks before its subfolders. PEC2 says
++     * creation order, but BrowserPR2Test.getAllBookmarksByUserTest expects this one.
++     */
++    private void preorder(Position<Object> folder, List<Bookmark> result) {
++        Traversal<Object> it = tree.children(folder);
++        while (it.hasNext()) {
++            Object elem = it.next().getElem();
++            if (elem instanceof Bookmark) result.insertEnd((Bookmark) elem);
++        }
++        it = tree.children(folder);
++        while (it.hasNext()) {
++            Position<Object> child = it.next();
++            if (child.getElem() instanceof Folder) preorder(child, result);
++        }
++    }
++
++    private boolean remove(Position<Object> parent, String url) {
++        Traversal<Object> it = tree.children(parent);
++        while (it.hasNext()) {
++            Position<Object> child = it.next();
++            if (child.getElem() instanceof Bookmark) {
++                if (((Bookmark) child.getElem()).getUrl().equals(url)) {
++                    tree.delete(parent, child);
++                    return true;
++                }
++            } else if (remove(child, url)) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    private Position<Object> childFolder(Position<Object> parent, String name) {
++        Traversal<Object> it = tree.children(parent);
++        while (it.hasNext()) {
++            Position<Object> child = it.next();
++            if (child.getElem() instanceof Folder && ((Folder) child.getElem()).getName().equals(name)) {
++                return child;
++            }
++        }
++        return null;
++    }
++
++    private Position<Object> find(String path) {
++        Position<Object> node = root;
++        for (String name : path.split("/")) {
++            if (name.isEmpty()) continue;
++            node = childFolder(node, name);
++            if (node == null) return null;
++        }
++        return node;
++    }
++
++    private Position<Object> createPath(String path) {
++        Position<Object> node = root;
++        for (String name : path.split("/")) {
++            if (name.isEmpty()) continue;
++            Position<Object> child = childFolder(node, name);
++            node = (child != null ? child : tree.add(node, new Folder(name)));
++        }
++        return node;
++    }
+ }
